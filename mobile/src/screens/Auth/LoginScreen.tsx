@@ -4,14 +4,20 @@ import {
   Text,
   View,
   TextInput,
-  TouchableOpacity,
   Image,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../theme/colors';
+import { AmbientBackdrop } from '../../components/AmbientBackdrop';
 import { GlassCard } from '../../components/GlassCard';
+import {
+  FloatingOrbiter,
+  MotionView,
+  ClayButton,
+  ScalePressable,
+  ShakeView,
+} from '../../components/AnimatedWidgets';
 import { useAuth } from '../../context/AuthContext';
 import { ServerConfigModal } from '../../components/ServerConfigModal';
 
@@ -23,10 +29,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSwitchToPin }) => {
   const { login, isLoading } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [focusedField, setFocusedField] = useState<'user' | 'pass' | null>(null);
+  const [shakeTrigger, setShakeTrigger] = useState(0);
   const [showServerModal, setShowServerModal] = useState(false);
 
   const handleLogin = async () => {
     if (!username.trim() || !password) {
+      setShakeTrigger((c) => c + 1);
       Alert.alert('Atención', 'Por favor ingresa usuario y contraseña');
       return;
     }
@@ -34,85 +43,118 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSwitchToPin }) => {
     try {
       await login({ username: username.trim(), password });
     } catch (err: any) {
+      setShakeTrigger((c) => c + 1);
       Alert.alert('Acceso Denegado', err.message || 'Credenciales incorrectas');
     }
   };
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Image
-          source={require('../../../assets/logos/logo_mediano_logix.png')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-        <Text style={styles.appTitle}>CUENTAS</Text>
-        <Text style={styles.subtitle}>Acceso Corporativo</Text>
-      </View>
+      <AmbientBackdrop variant="auth" />
 
-      <GlassCard style={styles.card}>
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Usuario</Text>
-          <View style={styles.inputWrapper}>
-            <Ionicons name="person-outline" size={18} color={Colors.accentGold} style={styles.inputIcon} />
-            <TextInput
-              style={styles.input}
-              placeholder="Nombre de usuario"
-              placeholderTextColor={Colors.textMuted}
-              value={username}
-              onChangeText={setUsername}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
-        </View>
-
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Contraseña</Text>
-          <View style={styles.inputWrapper}>
-            <Ionicons name="lock-closed-outline" size={18} color={Colors.accentGold} style={styles.inputIcon} />
-            <TextInput
-              style={styles.input}
-              placeholder="••••••••"
-              placeholderTextColor={Colors.textMuted}
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={styles.primaryButton}
-          onPress={handleLogin}
-          disabled={isLoading}
-          activeOpacity={0.8}
-        >
-          {isLoading ? (
-            <ActivityIndicator color={Colors.bgDark} />
-          ) : (
-            <>
-              <Text style={styles.primaryButtonText}>Iniciar Sesión</Text>
-              <Ionicons name="log-in-outline" size={20} color={Colors.bgDark} />
-            </>
-          )}
-        </TouchableOpacity>
-
-        {onSwitchToPin && (
-          <TouchableOpacity style={styles.switchButton} onPress={onSwitchToPin}>
-            <Ionicons name="keypad-outline" size={16} color={Colors.accentGold} />
-            <Text style={styles.switchButtonText}>Desbloquear con PIN</Text>
-          </TouchableOpacity>
-        )}
-      </GlassCard>
-
-      <TouchableOpacity
+      <ScalePressable
         style={styles.serverFloatingBtn}
         onPress={() => setShowServerModal(true)}
+        scaleTo={0.93}
+        haptic
       >
         <Ionicons name="server-outline" size={14} color={Colors.accentGold} />
         <Text style={styles.serverFloatingText}>Servidor</Text>
-      </TouchableOpacity>
+      </ScalePressable>
+
+      <MotionView from={{ opacity: 0, translateY: -16 }} style={styles.header}>
+        <FloatingOrbiter size={106}>
+          <Image
+            source={require('../../../assets/logos/logo_mediano_logix.png')}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+        </FloatingOrbiter>
+        <Text style={styles.appTitle}>CUENTAS</Text>
+        <Text style={styles.subtitle}>Acceso Corporativo • Bóveda VIP</Text>
+      </MotionView>
+
+      <MotionView delay={90} from={{ opacity: 0, translateY: 22 }}>
+        <ShakeView shakeTrigger={shakeTrigger}>
+          <GlassCard style={styles.card} useBlur shimmer>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Usuario</Text>
+              <View
+                style={[
+                  styles.inputWrapper,
+                  focusedField === 'user' && styles.inputWrapperFocused,
+                ]}
+              >
+                <Ionicons
+                  name="person-outline"
+                  size={18}
+                  color={Colors.accentGold}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Nombre de usuario"
+                  placeholderTextColor={Colors.textMuted}
+                  value={username}
+                  onChangeText={setUsername}
+                  onFocus={() => setFocusedField('user')}
+                  onBlur={() => setFocusedField(null)}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Contraseña</Text>
+              <View
+                style={[
+                  styles.inputWrapper,
+                  focusedField === 'pass' && styles.inputWrapperFocused,
+                ]}
+              >
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={18}
+                  color={Colors.accentGold}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="••••••••"
+                  placeholderTextColor={Colors.textMuted}
+                  secureTextEntry
+                  value={password}
+                  onChangeText={setPassword}
+                  onFocus={() => setFocusedField('pass')}
+                  onBlur={() => setFocusedField(null)}
+                />
+              </View>
+            </View>
+
+            <ClayButton
+              title="Iniciar Sesión"
+              iconRight="log-in-outline"
+              variant="gold"
+              shimmer
+              loading={isLoading}
+              onPress={handleLogin}
+              style={{ marginTop: 8 }}
+            />
+
+            {onSwitchToPin && (
+              <ClayButton
+                title="Desbloquear con PIN"
+                icon="keypad-outline"
+                variant="glass"
+                compact
+                onPress={onSwitchToPin}
+                style={{ marginTop: 14 }}
+              />
+            )}
+          </GlassCard>
+        </ShakeView>
+      </MotionView>
 
       <ServerConfigModal
         visible={showServerModal}
@@ -131,23 +173,24 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 18,
   },
   logo: {
-    width: 68,
-    height: 68,
-    marginBottom: 8,
+    width: 58,
+    height: 58,
   },
   appTitle: {
-    fontSize: 24,
+    fontSize: 25,
     fontWeight: '900',
     color: Colors.accentGold,
-    letterSpacing: 2,
+    letterSpacing: 3,
+    marginTop: 8,
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: 12.5,
     color: Colors.textSecondary,
     marginTop: 2,
+    fontWeight: '600',
   },
   card: {
     padding: 20,
@@ -157,19 +200,31 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Colors.textSecondary,
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(7, 10, 18, 0.6)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
-    paddingHorizontal: 12,
-    height: 48,
+    backgroundColor: 'rgba(4, 7, 15, 0.72)',
+    borderRadius: 14,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(0, 0, 0, 0.6)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.12)',
+    borderLeftWidth: 1,
+    borderLeftColor: 'rgba(255, 255, 255, 0.06)',
+    borderRightWidth: 1,
+    borderRightColor: 'rgba(255, 255, 255, 0.06)',
+    paddingHorizontal: 13,
+    height: 50,
+  },
+  inputWrapperFocused: {
+    borderTopColor: Colors.accentGold,
+    borderBottomColor: Colors.accentGold,
+    borderLeftColor: 'rgba(255, 215, 0, 0.5)',
+    borderRightColor: 'rgba(255, 215, 0, 0.5)',
   },
   inputIcon: {
     marginRight: 10,
@@ -179,52 +234,27 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     fontSize: 15,
   },
-  primaryButton: {
-    flexDirection: 'row',
-    backgroundColor: Colors.accentGold,
-    borderRadius: 12,
-    height: 50,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 8,
-  },
-  primaryButtonText: {
-    color: Colors.bgDark,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  switchButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 18,
-    padding: 6,
-  },
-  switchButtonText: {
-    color: Colors.accentGold,
-    fontSize: 13,
-    fontWeight: '600',
-  },
   serverFloatingBtn: {
     position: 'absolute',
-    top: 50,
-    right: 20,
+    top: 48,
+    right: 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: 'rgba(27, 61, 129, 0.4)',
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(27, 61, 129, 0.42)',
+    borderTopWidth: 1.2,
+    borderTopColor: Colors.clayTopLight,
+    borderBottomWidth: 1.4,
+    borderBottomColor: Colors.clayBottomShadow,
+    zIndex: 10,
   },
   serverFloatingText: {
     color: Colors.accentGold,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: 0.5,
   },
 });

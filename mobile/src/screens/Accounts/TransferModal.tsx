@@ -3,16 +3,16 @@ import {
   StyleSheet,
   Text,
   View,
-  Modal,
   TextInput,
   TouchableOpacity,
   ScrollView,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../../theme/colors';
+import { GlassSheetModal } from '../../components/GlassSheetModal';
+import { ClayButton, ScalePressable } from '../../components/AnimatedWidgets';
 import { useFinancial } from '../../context/FinancialContext';
 import { TransferFundsSchema } from '@cuentas/shared';
 
@@ -38,8 +38,12 @@ export const TransferModal: React.FC<TransferModalProps> = ({ visible, onClose }
     if (visible && accounts.length > 0) {
       const initialFrom = accounts[0]?.id || '';
       const initialTo = accounts[1]?.id || accounts[0]?.id || '';
-      setFromAccountId((prev) => (prev && accounts.some((a) => a.id === prev) ? prev : initialFrom));
-      setToAccountId((prev) => (prev && accounts.some((a) => a.id === prev) ? prev : initialTo));
+      setFromAccountId((prev) =>
+        prev && accounts.some((a) => a.id === prev) ? prev : initialFrom
+      );
+      setToAccountId((prev) =>
+        prev && accounts.some((a) => a.id === prev) ? prev : initialTo
+      );
       setAmountFrom('');
       setNote('');
       setLoading(false);
@@ -49,7 +53,6 @@ export const TransferModal: React.FC<TransferModalProps> = ({ visible, onClose }
   const fromAcc = accounts.find((a) => a.id === fromAccountId);
   const toAcc = accounts.find((a) => a.id === toAccountId);
 
-  // Ajustar modo de conversión automáticamente cuando cambian las cuentas
   useEffect(() => {
     if (!fromAcc || !toAcc) return;
     if (fromAcc.currency === toAcc.currency) {
@@ -68,7 +71,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({ visible, onClose }
   const parsedRate = parseFloat(normalizeNumberStr(exchangeRate)) || 1.0;
 
   const calculatedToNumber = (() => {
-    if ( parsedAmount <= 0) return 0;
+    if (parsedAmount <= 0) return 0;
     if (conversionMode === 'SAME' || fromAcc?.currency === toAcc?.currency) {
       return parsedAmount;
     }
@@ -151,237 +154,220 @@ export const TransferModal: React.FC<TransferModalProps> = ({ visible, onClose }
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
-      <View style={styles.overlay}>
-        <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <View>
-              <Text style={styles.modalTitle}>Traspaso / Cambio de Divisa</Text>
-              <Text style={styles.modalSubtitle}>
-                Transferencia inmediata con auditoría automática
-              </Text>
-            </View>
-            <TouchableOpacity onPress={onClose} disabled={loading}>
-              <Ionicons name="close" size={24} color={Colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false}>
-            {/* Cuenta Origen */}
-            <Text style={styles.label}>1. Cuenta de Origen (Sale dinero)</Text>
-            <View style={styles.accountsRow}>
-              {accounts.map((acc) => {
-                const isSelected = fromAccountId === acc.id;
-                return (
-                  <TouchableOpacity
-                    key={acc.id}
-                    style={[styles.accPill, isSelected && styles.accPillActive]}
-                    onPress={() => setFromAccountId(acc.id)}
-                  >
-                    <Text style={[styles.accPillName, isSelected && { color: Colors.accentGold }]}>
-                      {acc.name}
-                    </Text>
-                    <Text style={styles.accPillBalance}>
-                      {getSym(acc.currency)} {acc.balance.toFixed(2)}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Botón Invertir Origen <-> Destino */}
-            <View style={styles.swapRow}>
-              <View style={styles.swapLine} />
-              <TouchableOpacity style={styles.swapBtn} onPress={handleSwapAccounts}>
-                <Ionicons name="swap-vertical" size={16} color={Colors.accentGold} />
-                <Text style={styles.swapBtnText}>Invertir Origen / Destino</Text>
-              </TouchableOpacity>
-              <View style={styles.swapLine} />
-            </View>
-
-            {/* Cuenta Destino */}
-            <Text style={styles.label}>2. Cuenta de Destino (Entra dinero)</Text>
-            <View style={styles.accountsRow}>
-              {accounts.map((acc) => {
-                const isSelected = toAccountId === acc.id;
-                return (
-                  <TouchableOpacity
-                    key={acc.id}
-                    style={[styles.accPill, isSelected && styles.accPillActive]}
-                    onPress={() => setToAccountId(acc.id)}
-                  >
-                    <Text style={[styles.accPillName, isSelected && { color: Colors.accentGold }]}>
-                      {acc.name}
-                    </Text>
-                    <Text style={styles.accPillBalance}>
-                      {getSym(acc.currency)} {acc.balance.toFixed(2)}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Monto de Origen */}
-            <View style={styles.inputGroup}>
-              <View style={styles.labelRow}>
-                <Text style={styles.label}>
-                  Monto que sale ({fromAcc?.currency || 'USD'})
-                </Text>
-                {fromAcc && fromAcc.balance > 0 && (
-                  <TouchableOpacity style={styles.maxBtn} onPress={handleUseFullBalance}>
-                    <Text style={styles.maxBtnText}>
-                      Usar 100% ({getSym(fromAcc.currency)} {fromAcc.balance.toFixed(2)})
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-              <TextInput
-                style={styles.input}
-                placeholder="0.00"
-                placeholderTextColor={Colors.textMuted}
-                keyboardType="decimal-pad"
-                value={amountFrom}
-                onChangeText={(v) => setAmountFrom(normalizeNumberStr(v))}
-              />
-            </View>
-
-            {/* Tasa y Modo de Conversión si son monedas distintas */}
-            {fromAcc && toAcc && fromAcc.currency !== toAcc.currency ? (
-              <View style={styles.conversionCard}>
-                <View style={styles.labelRow}>
-                  <Text style={styles.label}>
-                    Tasa de Cambio ({fromAcc.currency} ➔ {toAcc.currency})
-                  </Text>
-                  <View style={styles.modeSwitchRow}>
-                    <TouchableOpacity
-                      style={[
-                        styles.modeBtn,
-                        conversionMode === 'MULTIPLY' && styles.modeBtnActive,
-                      ]}
-                      onPress={() => setConversionMode('MULTIPLY')}
-                    >
-                      <Text
-                        style={[
-                          styles.modeBtnText,
-                          conversionMode === 'MULTIPLY' && styles.modeBtnTextActive,
-                        ]}
-                      >
-                        × Multiplicar
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[
-                        styles.modeBtn,
-                        conversionMode === 'DIVIDE' && styles.modeBtnActive,
-                      ]}
-                      onPress={() => setConversionMode('DIVIDE')}
-                    >
-                      <Text
-                        style={[
-                          styles.modeBtnText,
-                          conversionMode === 'DIVIDE' && styles.modeBtnTextActive,
-                        ]}
-                      >
-                        ÷ Dividir
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                <TextInput
-                  style={styles.input}
-                  placeholder="Ej. 50 (Bs/$) o 4200 (COP/$)"
-                  placeholderTextColor={Colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={exchangeRate}
-                  onChangeText={(v) => setExchangeRate(normalizeNumberStr(v))}
-                />
-
-                <Text style={styles.formulaHint}>
-                  Fórmula: {parsedAmount.toFixed(2)} {fromAcc.currency}{' '}
-                  {conversionMode === 'DIVIDE' ? '÷' : '×'} {parsedRate} ={' '}
-                  {calculatedToNumber.toFixed(2)} {toAcc.currency}
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.sameCurrencyBadge}>
-                <Ionicons name="checkmark-circle-outline" size={16} color={Colors.success} />
-                <Text style={styles.sameCurrencyText}>
-                  Misma moneda ({fromAcc?.currency || 'USD'}) • Traspaso directo 1 a 1
-                </Text>
-              </View>
-            )}
-
-            {/* Resumen de Cálculo Resultante */}
-            <View style={styles.calcBox}>
-              <Text style={styles.calcLabel}>
-                Monto que se acreditará en {toAcc?.name || 'Destino'}:
-              </Text>
-              <Text style={styles.calcValue}>
-                +{getSym(toAcc?.currency)} {calculatedToNumber.toFixed(2)} {toAcc?.currency}
-              </Text>
-              {fromAcc && parsedAmount > 0 && (
-                <Text
-                  style={[
-                    styles.remainingText,
-                    fromAcc.balance - parsedAmount < 0 && { color: Colors.danger },
-                  ]}
-                >
-                  Saldo restante en {fromAcc.name}: {getSym(fromAcc.currency)}{' '}
-                  {(fromAcc.balance - parsedAmount).toFixed(2)}
-                </Text>
-              )}
-            </View>
-
-            {/* Nota */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Nota / Referencia de Transferencia (Opcional)</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="ej. Cambio de divisas, retiro efectivo..."
-                placeholderTextColor={Colors.textMuted}
-                value={note}
-                onChangeText={setNote}
-              />
-            </View>
-
-            <TouchableOpacity
-              style={styles.primaryButton}
-              onPress={handleTransfer}
-              disabled={loading}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator color={Colors.bgDark} />
-              ) : (
-                <>
-                  <Text style={styles.primaryButtonText}>Ejecutar Traspaso Ahora</Text>
-                  <Ionicons name="swap-horizontal" size={20} color={Colors.bgDark} />
-                </>
-              )}
-            </TouchableOpacity>
-          </ScrollView>
+    <GlassSheetModal visible={visible} onClose={onClose} mode="sheet" maxHeight="92%">
+      <View style={styles.modalHeader}>
+        <View>
+          <Text style={styles.modalTitle}>Traspaso / Cambio de Divisa</Text>
+          <Text style={styles.modalSubtitle}>
+            Transferencia inmediata con auditoría automática
+          </Text>
         </View>
+        <TouchableOpacity onPress={onClose} disabled={loading}>
+          <Ionicons name="close" size={24} color={Colors.textSecondary} />
+        </TouchableOpacity>
       </View>
-    </Modal>
+
+      <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 540 }}>
+        {/* Cuenta Origen */}
+        <Text style={styles.label}>1. Cuenta de Origen (Sale dinero)</Text>
+        <View style={styles.accountsRow}>
+          {accounts.map((acc) => {
+            const isSelected = fromAccountId === acc.id;
+            return (
+              <ScalePressable
+                key={acc.id}
+                style={[styles.accPill, isSelected && styles.accPillActive]}
+                onPress={() => setFromAccountId(acc.id)}
+                scaleTo={0.95}
+                haptic
+              >
+                <Text style={[styles.accPillName, isSelected && { color: Colors.accentGold }]}>
+                  {acc.name}
+                </Text>
+                <Text style={styles.accPillBalance}>
+                  {getSym(acc.currency)} {acc.balance.toFixed(2)}
+                </Text>
+              </ScalePressable>
+            );
+          })}
+        </View>
+
+        {/* Botón Invertir Origen <-> Destino */}
+        <View style={styles.swapRow}>
+          <View style={styles.swapLine} />
+          <ScalePressable style={styles.swapBtn} onPress={handleSwapAccounts} scaleTo={0.92} haptic>
+            <Ionicons name="swap-vertical" size={16} color={Colors.accentGold} />
+            <Text style={styles.swapBtnText}>Invertir Origen / Destino</Text>
+          </ScalePressable>
+          <View style={styles.swapLine} />
+        </View>
+
+        {/* Cuenta Destino */}
+        <Text style={styles.label}>2. Cuenta de Destino (Entra dinero)</Text>
+        <View style={styles.accountsRow}>
+          {accounts.map((acc) => {
+            const isSelected = toAccountId === acc.id;
+            return (
+              <ScalePressable
+                key={acc.id}
+                style={[styles.accPill, isSelected && styles.accPillActive]}
+                onPress={() => setToAccountId(acc.id)}
+                scaleTo={0.95}
+                haptic
+              >
+                <Text style={[styles.accPillName, isSelected && { color: Colors.accentGold }]}>
+                  {acc.name}
+                </Text>
+                <Text style={styles.accPillBalance}>
+                  {getSym(acc.currency)} {acc.balance.toFixed(2)}
+                </Text>
+              </ScalePressable>
+            );
+          })}
+        </View>
+
+        {/* Monto de Origen */}
+        <View style={styles.inputGroup}>
+          <View style={styles.labelRow}>
+            <Text style={styles.label}>Monto que sale ({fromAcc?.currency || 'USD'})</Text>
+            {fromAcc && fromAcc.balance > 0 && (
+              <ScalePressable
+                style={styles.maxBtn}
+                onPress={handleUseFullBalance}
+                scaleTo={0.92}
+                haptic
+              >
+                <Text style={styles.maxBtnText}>
+                  Usar 100% ({getSym(fromAcc.currency)} {fromAcc.balance.toFixed(2)})
+                </Text>
+              </ScalePressable>
+            )}
+          </View>
+          <TextInput
+            style={styles.input}
+            placeholder="0.00"
+            placeholderTextColor={Colors.textMuted}
+            keyboardType="decimal-pad"
+            value={amountFrom}
+            onChangeText={(v) => setAmountFrom(normalizeNumberStr(v))}
+          />
+        </View>
+
+        {/* Tasa y Modo de Conversión si son monedas distintas */}
+        {fromAcc && toAcc && fromAcc.currency !== toAcc.currency ? (
+          <View style={styles.conversionCard}>
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>
+                Tasa ({fromAcc.currency} ➔ {toAcc.currency})
+              </Text>
+              <View style={styles.modeSwitchRow}>
+                <TouchableOpacity
+                  style={[
+                    styles.modeBtn,
+                    conversionMode === 'MULTIPLY' && styles.modeBtnActive,
+                  ]}
+                  onPress={() => setConversionMode('MULTIPLY')}
+                >
+                  <Text
+                    style={[
+                      styles.modeBtnText,
+                      conversionMode === 'MULTIPLY' && styles.modeBtnTextActive,
+                    ]}
+                  >
+                    × Multiplicar
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.modeBtn,
+                    conversionMode === 'DIVIDE' && styles.modeBtnActive,
+                  ]}
+                  onPress={() => setConversionMode('DIVIDE')}
+                >
+                  <Text
+                    style={[
+                      styles.modeBtnText,
+                      conversionMode === 'DIVIDE' && styles.modeBtnTextActive,
+                    ]}
+                  >
+                    ÷ Dividir
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <TextInput
+              style={styles.input}
+              placeholder="Ej. 50 (Bs/$) o 4200 (COP/$)"
+              placeholderTextColor={Colors.textMuted}
+              keyboardType="decimal-pad"
+              value={exchangeRate}
+              onChangeText={(v) => setExchangeRate(normalizeNumberStr(v))}
+            />
+
+            <Text style={styles.formulaHint}>
+              Fórmula: {parsedAmount.toFixed(2)} {fromAcc.currency}{' '}
+              {conversionMode === 'DIVIDE' ? '÷' : '×'} {parsedRate} ={' '}
+              {calculatedToNumber.toFixed(2)} {toAcc.currency}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.sameCurrencyBadge}>
+            <Ionicons name="checkmark-circle-outline" size={16} color={Colors.success} />
+            <Text style={styles.sameCurrencyText}>
+              Misma moneda ({fromAcc?.currency || 'USD'}) • Traspaso directo 1 a 1
+            </Text>
+          </View>
+        )}
+
+        {/* Resumen de Cálculo Resultante */}
+        <View style={styles.calcBox}>
+          <Text style={styles.calcLabel}>
+            Monto que se acreditará en {toAcc?.name || 'Destino'}:
+          </Text>
+          <Text style={styles.calcValue}>
+            +{getSym(toAcc?.currency)} {calculatedToNumber.toFixed(2)} {toAcc?.currency}
+          </Text>
+          {fromAcc && parsedAmount > 0 && (
+            <Text
+              style={[
+                styles.remainingText,
+                fromAcc.balance - parsedAmount < 0 && { color: Colors.danger },
+              ]}
+            >
+              Saldo restante en {fromAcc.name}: {getSym(fromAcc.currency)}{' '}
+              {(fromAcc.balance - parsedAmount).toFixed(2)}
+            </Text>
+          )}
+        </View>
+
+        {/* Nota */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Nota / Referencia de Transferencia (Opcional)</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="ej. Cambio de divisas, retiro efectivo..."
+            placeholderTextColor={Colors.textMuted}
+            value={note}
+            onChangeText={setNote}
+          />
+        </View>
+
+        <ClayButton
+          title="Ejecutar Traspaso Ahora"
+          iconRight="swap-horizontal"
+          variant="gold"
+          shimmer
+          loading={loading}
+          onPress={handleTransfer}
+          style={{ marginTop: 8, marginBottom: 14 }}
+        />
+      </ScrollView>
+    </GlassSheetModal>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.78)',
-    justifyContent: 'flex-end',
-  },
-  modalContainer: {
-    backgroundColor: '#0D1322',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1.2,
-    borderColor: Colors.borderGold,
-    maxHeight: '92%',
-    padding: 20,
-  },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -390,7 +376,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '900',
     color: Colors.accentGold,
   },
   modalSubtitle: {
@@ -413,26 +399,29 @@ const styles = StyleSheet.create({
   accountsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 6,
+    justifyContent: 'space-between',
+    marginBottom: 4,
   },
   accPill: {
-    width: '48%',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    width: '48.5%',
+    marginBottom: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    borderRadius: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.16)',
+    borderBottomWidth: 1.4,
+    borderBottomColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
   },
   accPillActive: {
-    borderColor: Colors.accentGold,
-    backgroundColor: 'rgba(255, 215, 0, 0.14)',
+    borderTopColor: Colors.clayGoldTop,
+    backgroundColor: 'rgba(255, 215, 0, 0.16)',
   },
   accPillName: {
     fontSize: 12,
     color: Colors.textPrimary,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   accPillBalance: {
     fontSize: 11,
@@ -456,24 +445,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: 14,
-    backgroundColor: 'rgba(255, 215, 0, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.3)',
+    backgroundColor: 'rgba(255, 215, 0, 0.14)',
+    borderTopWidth: 1,
+    borderTopColor: Colors.clayGoldTop,
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.5)',
   },
   swapBtnText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.accentGold,
   },
   maxBtn: {
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
-    paddingHorizontal: 8,
+    backgroundColor: 'rgba(0, 230, 118, 0.16)',
+    paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.35)',
+    borderColor: 'rgba(0, 230, 118, 0.4)',
   },
   maxBtnText: {
     fontSize: 10,
@@ -485,10 +476,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   input: {
-    backgroundColor: 'rgba(7, 10, 18, 0.7)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(4, 7, 15, 0.76)',
+    borderRadius: 13,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(0,0,0,0.55)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.1)',
     color: Colors.textPrimary,
     paddingHorizontal: 12,
     height: 46,
@@ -496,11 +489,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   conversionCard: {
-    backgroundColor: 'rgba(27, 61, 129, 0.15)',
-    borderRadius: 12,
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
+    borderRadius: 14,
     padding: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.12)',
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.5)',
     marginVertical: 6,
   },
   modeSwitchRow: {
@@ -510,7 +505,7 @@ const styles = StyleSheet.create({
   modeBtn: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 7,
     borderWidth: 1,
     borderColor: Colors.borderGlass,
     backgroundColor: 'rgba(255,255,255,0.04)',
@@ -526,35 +521,38 @@ const styles = StyleSheet.create({
   },
   modeBtnTextActive: {
     color: Colors.bgDark,
+    fontWeight: '900',
   },
   formulaHint: {
     fontSize: 11,
     color: Colors.accentGold,
     marginTop: 6,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   sameCurrencyBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(0, 230, 118, 0.08)',
-    borderRadius: 10,
+    backgroundColor: 'rgba(0, 230, 118, 0.1)',
+    borderRadius: 11,
     padding: 10,
     marginVertical: 6,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.25)',
+    borderColor: 'rgba(0, 230, 118, 0.3)',
   },
   sameCurrencyText: {
     fontSize: 12,
     color: Colors.success,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   calcBox: {
-    backgroundColor: 'rgba(255, 215, 0, 0.08)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.25)',
-    padding: 12,
+    backgroundColor: 'rgba(255, 215, 0, 0.1)',
+    borderRadius: 14,
+    borderTopWidth: 1.2,
+    borderTopColor: Colors.clayGoldTop,
+    borderBottomWidth: 1.4,
+    borderBottomColor: 'rgba(0,0,0,0.5)',
+    padding: 13,
     alignItems: 'center',
     marginVertical: 8,
   },
@@ -573,21 +571,5 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: 4,
     fontWeight: '600',
-  },
-  primaryButton: {
-    flexDirection: 'row',
-    backgroundColor: Colors.accentGold,
-    borderRadius: 14,
-    height: 50,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 8,
-    marginBottom: 16,
-  },
-  primaryButtonText: {
-    color: Colors.bgDark,
-    fontSize: 15,
-    fontWeight: '800',
   },
 });

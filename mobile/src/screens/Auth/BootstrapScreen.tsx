@@ -4,18 +4,26 @@ import {
   Text,
   View,
   TextInput,
-  TouchableOpacity,
   ScrollView,
   Image,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../theme/colors';
+import { AmbientBackdrop } from '../../components/AmbientBackdrop';
 import { GlassCard } from '../../components/GlassCard';
+import {
+  FloatingOrbiter,
+  MotionView,
+  ClayButton,
+  ScalePressable,
+  AnimatedProgressBar,
+} from '../../components/AnimatedWidgets';
 import { useAuth } from '../../context/AuthContext';
 import { BootstrapMasterSchema } from '@cuentas/shared';
 import { ServerConfigModal } from '../../components/ServerConfigModal';
+
+const normalizeNum = (v: string) => v.replace(/,/g, '.');
 
 export const BootstrapScreen: React.FC = () => {
   const { bootstrap, isLoading } = useAuth();
@@ -55,10 +63,10 @@ export const BootstrapScreen: React.FC = () => {
       password,
       pin,
       initialBalances: {
-        bancamigaUSD: parseFloat(bancamigaUSD) || 0,
-        bancamigaBS: parseFloat(bancamigaBS) || 0,
-        efectivoUSD: parseFloat(efectivoUSD) || 0,
-        efectivoCOP: parseFloat(efectivoCOP) || 0,
+        bancamigaUSD: parseFloat(normalizeNum(bancamigaUSD)) || 0,
+        bancamigaBS: parseFloat(normalizeNum(bancamigaBS)) || 0,
+        efectivoUSD: parseFloat(normalizeNum(efectivoUSD)) || 0,
+        efectivoCOP: parseFloat(normalizeNum(efectivoCOP)) || 0,
       },
     };
 
@@ -76,225 +84,283 @@ export const BootstrapScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <View style={styles.header}>
-        <Image
-          source={require('../../../assets/logos/logo_mediano_logix.png')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-        <Text style={styles.appTitle}>CUENTAS</Text>
-        <Text style={styles.subtitle}>Configuración Inicial • Acceso VIP</Text>
-      </View>
+    <View style={{ flex: 1, backgroundColor: Colors.bgDark }}>
+      <AmbientBackdrop variant="auth" />
 
-      <GlassCard isGoldHighlighted={step === 2}>
-        {step === 1 ? (
-          <View>
-            <View style={styles.stepHeader}>
-              <View style={styles.stepBadge}>
-                <Text style={styles.stepBadgeText}>PASO 1 DE 2</Text>
-              </View>
-              <Text style={styles.stepTitle}>Credenciales Maestras</Text>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Usuario Maestro</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="person-outline" size={18} color={Colors.accentGold} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="ej. mi_usuario"
-                  placeholderTextColor={Colors.textMuted}
-                  value={username}
-                  onChangeText={setUsername}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Contraseña</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="lock-closed-outline" size={18} color={Colors.accentGold} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Mínimo 6 caracteres"
-                  placeholderTextColor={Colors.textMuted}
-                  secureTextEntry
-                  value={password}
-                  onChangeText={setPassword}
-                />
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>PIN de Acceso Rápido (6 Dígitos)</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="keypad-outline" size={18} color={Colors.accentGold} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="ej. 123456"
-                  placeholderTextColor={Colors.textMuted}
-                  keyboardType="numeric"
-                  maxLength={6}
-                  secureTextEntry
-                  value={pin}
-                  onChangeText={setPin}
-                />
-              </View>
-            </View>
-
-            <TouchableOpacity style={styles.primaryButton} onPress={handleNextStep} activeOpacity={0.8}>
-              <Text style={styles.primaryButtonText}>Siguiente: Inicializar Billeteras</Text>
-              <Ionicons name="arrow-forward" size={18} color={Colors.bgDark} />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View>
-            <View style={styles.stepHeader}>
-              <View style={[styles.stepBadge, { backgroundColor: 'rgba(0, 230, 118, 0.2)' }]}>
-                <Text style={[styles.stepBadgeText, { color: Colors.success }]}>PASO 2 DE 2</Text>
-              </View>
-              <Text style={styles.stepTitle}>Saldos Iniciales de Bienvenida</Text>
-            </View>
-            <Text style={styles.stepDesc}>
-              Ingresa el saldo real disponible en cada cuenta para comenzar 100% cuadrado:
-            </Text>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Bancamiga USD ($)</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="wallet-outline" size={18} color={Colors.usd} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="0.00"
-                  placeholderTextColor={Colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={bancamigaUSD}
-                  onChangeText={setBancamigaUSD}
-                />
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Bancamiga BS (Bs)</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="card-outline" size={18} color={Colors.ves} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="0.00"
-                  placeholderTextColor={Colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={bancamigaBS}
-                  onChangeText={setBancamigaBS}
-                />
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Efectivo USD ($)</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="cash-outline" size={18} color={Colors.usd} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="0.00"
-                  placeholderTextColor={Colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={efectivoUSD}
-                  onChangeText={setEfectivoUSD}
-                />
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Efectivo COP ($)</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="cash-outline" size={18} color={Colors.cop} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="0.00"
-                  placeholderTextColor={Colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={efectivoCOP}
-                  onChangeText={setEfectivoCOP}
-                />
-              </View>
-            </View>
-
-            <View style={styles.btnRow}>
-              <TouchableOpacity
-                style={styles.secondaryButton}
-                onPress={() => setStep(1)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={18} color={Colors.textSecondary} />
-                <Text style={styles.secondaryButtonText}>Atrás</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.primaryButton, { flex: 1 }]}
-                onPress={handleCompleteBootstrap}
-                disabled={isLoading}
-                activeOpacity={0.8}
-              >
-                {isLoading ? (
-                  <ActivityIndicator color={Colors.bgDark} />
-                ) : (
-                  <>
-                    <Text style={styles.primaryButtonText}>Activar Cuenta</Text>
-                    <Ionicons name="checkmark-done" size={20} color={Colors.bgDark} />
-                  </>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-      </GlassCard>
-
-      <TouchableOpacity
+      <ScalePressable
         style={styles.serverFloatingBtn}
         onPress={() => setShowServerModal(true)}
+        scaleTo={0.93}
+        haptic
       >
         <Ionicons name="server-outline" size={14} color={Colors.accentGold} />
         <Text style={styles.serverFloatingText}>Servidor</Text>
-      </TouchableOpacity>
+      </ScalePressable>
 
-      <ServerConfigModal
-        visible={showServerModal}
-        onClose={() => setShowServerModal(false)}
-      />
-    </ScrollView>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <MotionView from={{ opacity: 0, translateY: -16 }} style={styles.header}>
+          <FloatingOrbiter size={100}>
+            <Image
+              source={require('../../../assets/logos/logo_mediano_logix.png')}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </FloatingOrbiter>
+          <Text style={styles.appTitle}>CUENTAS</Text>
+          <Text style={styles.subtitle}>Configuración Inicial • Acceso VIP</Text>
+        </MotionView>
+
+        <MotionView delay={70} style={styles.progressWrap}>
+          <AnimatedProgressBar
+            progress={step === 1 ? 50 : 100}
+            color={step === 1 ? Colors.accentGold : Colors.success}
+            height={6}
+          />
+        </MotionView>
+
+        <MotionView delay={110} from={{ opacity: 0, translateY: 20 }}>
+          <GlassCard isGoldHighlighted={step === 2} useBlur shimmer>
+            {step === 1 ? (
+              <View>
+                <View style={styles.stepHeader}>
+                  <View style={styles.stepBadge}>
+                    <Text style={styles.stepBadgeText}>PASO 1 DE 2</Text>
+                  </View>
+                  <Text style={styles.stepTitle}>Credenciales Maestras</Text>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Usuario Maestro</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="person-outline"
+                      size={18}
+                      color={Colors.accentGold}
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="ej. mi_usuario"
+                      placeholderTextColor={Colors.textMuted}
+                      value={username}
+                      onChangeText={setUsername}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Contraseña</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={18}
+                      color={Colors.accentGold}
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Mínimo 6 caracteres"
+                      placeholderTextColor={Colors.textMuted}
+                      secureTextEntry
+                      value={password}
+                      onChangeText={setPassword}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>PIN de Acceso Rápido (6 Dígitos)</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="keypad-outline"
+                      size={18}
+                      color={Colors.accentGold}
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="ej. 123456"
+                      placeholderTextColor={Colors.textMuted}
+                      keyboardType="numeric"
+                      maxLength={6}
+                      secureTextEntry
+                      value={pin}
+                      onChangeText={setPin}
+                    />
+                  </View>
+                </View>
+
+                <ClayButton
+                  title="Siguiente: Inicializar Billeteras"
+                  iconRight="arrow-forward"
+                  variant="gold"
+                  shimmer
+                  onPress={handleNextStep}
+                  style={{ marginTop: 8 }}
+                />
+              </View>
+            ) : (
+              <View>
+                <View style={styles.stepHeader}>
+                  <View style={[styles.stepBadge, { backgroundColor: 'rgba(0, 230, 118, 0.2)' }]}>
+                    <Text style={[styles.stepBadgeText, { color: Colors.success }]}>PASO 2 DE 2</Text>
+                  </View>
+                  <Text style={styles.stepTitle}>Saldos Iniciales de Bienvenida</Text>
+                </View>
+                <Text style={styles.stepDesc}>
+                  Ingresa el saldo real disponible en cada cuenta para comenzar 100% cuadrado:
+                </Text>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Bancamiga USD ($)</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="wallet-outline"
+                      size={18}
+                      color={Colors.usd}
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="0.00"
+                      placeholderTextColor={Colors.textMuted}
+                      keyboardType="decimal-pad"
+                      value={bancamigaUSD}
+                      onChangeText={(v) => setBancamigaUSD(normalizeNum(v))}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Bancamiga BS (Bs)</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="card-outline"
+                      size={18}
+                      color={Colors.ves}
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="0.00"
+                      placeholderTextColor={Colors.textMuted}
+                      keyboardType="decimal-pad"
+                      value={bancamigaBS}
+                      onChangeText={(v) => setBancamigaBS(normalizeNum(v))}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Efectivo USD ($)</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="cash-outline"
+                      size={18}
+                      color={Colors.usd}
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="0.00"
+                      placeholderTextColor={Colors.textMuted}
+                      keyboardType="decimal-pad"
+                      value={efectivoUSD}
+                      onChangeText={(v) => setEfectivoUSD(normalizeNum(v))}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Efectivo COP ($)</Text>
+                  <View style={styles.inputWrapper}>
+                    <Ionicons
+                      name="cash-outline"
+                      size={18}
+                      color={Colors.cop}
+                      style={styles.inputIcon}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="0.00"
+                      placeholderTextColor={Colors.textMuted}
+                      keyboardType="decimal-pad"
+                      value={efectivoCOP}
+                      onChangeText={(v) => setEfectivoCOP(normalizeNum(v))}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.btnRow}>
+                  <ClayButton
+                    title="Atrás"
+                    icon="arrow-back"
+                    variant="glass"
+                    onPress={() => setStep(1)}
+                    style={{ flex: 0.7 }}
+                  />
+                  <ClayButton
+                    title="Activar Cuenta"
+                    iconRight="checkmark-done"
+                    variant="gold"
+                    shimmer
+                    loading={isLoading}
+                    onPress={handleCompleteBootstrap}
+                    style={{ flex: 1.3 }}
+                  />
+                </View>
+              </View>
+            )}
+          </GlassCard>
+        </MotionView>
+
+        <ServerConfigModal
+          visible={showServerModal}
+          onClose={() => setShowServerModal(false)}
+        />
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    backgroundColor: Colors.bgDark,
     paddingHorizontal: 20,
-    paddingVertical: 40,
+    paddingTop: 72,
+    paddingBottom: 40,
     justifyContent: 'center',
   },
   header: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 14,
   },
   logo: {
-    width: 70,
-    height: 70,
-    marginBottom: 10,
+    width: 54,
+    height: 54,
   },
   appTitle: {
-    fontSize: 26,
+    fontSize: 25,
     fontWeight: '900',
     color: Colors.accentGold,
     letterSpacing: 3,
+    marginTop: 8,
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: 12.5,
     color: Colors.textSecondary,
-    marginTop: 4,
+    marginTop: 2,
+    fontWeight: '600',
+  },
+  progressWrap: {
+    marginBottom: 12,
+    paddingHorizontal: 6,
   },
   stepHeader: {
     flexDirection: 'row',
@@ -303,12 +369,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   stepBadge: {
-    backgroundColor: 'rgba(255, 215, 0, 0.15)',
-    paddingHorizontal: 8,
+    backgroundColor: 'rgba(255, 215, 0, 0.16)',
+    paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.3)',
+    borderColor: 'rgba(255, 215, 0, 0.35)',
   },
   stepBadgeText: {
     fontSize: 10,
@@ -317,33 +383,35 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   stepTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 15.5,
+    fontWeight: '800',
     color: Colors.textPrimary,
   },
   stepDesc: {
     fontSize: 12,
     color: Colors.textSecondary,
-    marginBottom: 16,
+    marginBottom: 14,
     lineHeight: 18,
   },
   inputGroup: {
-    marginBottom: 14,
+    marginBottom: 13,
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Colors.textSecondary,
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(7, 10, 18, 0.6)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
-    paddingHorizontal: 12,
+    backgroundColor: 'rgba(4, 7, 15, 0.72)',
+    borderRadius: 14,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(0, 0, 0, 0.6)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.12)',
+    paddingHorizontal: 13,
     height: 48,
   },
   inputIcon: {
@@ -354,66 +422,33 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     fontSize: 15,
   },
-  primaryButton: {
-    flexDirection: 'row',
-    backgroundColor: Colors.accentGold,
-    borderRadius: 12,
-    height: 50,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 10,
-    shadowColor: Colors.accentGold,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  primaryButtonText: {
-    color: Colors.bgDark,
-    fontSize: 15,
-    fontWeight: '800',
-  },
   btnRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 10,
     marginTop: 10,
     alignItems: 'center',
-  },
-  secondaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    height: 50,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
-    justifyContent: 'center',
-  },
-  secondaryButtonText: {
-    color: Colors.textSecondary,
-    fontSize: 14,
-    fontWeight: '600',
   },
   serverFloatingBtn: {
     position: 'absolute',
-    top: 30,
-    right: 20,
+    top: 44,
+    right: 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: 'rgba(27, 61, 129, 0.4)',
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(27, 61, 129, 0.42)',
+    borderTopWidth: 1.2,
+    borderTopColor: Colors.clayTopLight,
+    borderBottomWidth: 1.4,
+    borderBottomColor: Colors.clayBottomShadow,
+    zIndex: 10,
   },
   serverFloatingText: {
     color: Colors.accentGold,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: 0.5,
   },
 });

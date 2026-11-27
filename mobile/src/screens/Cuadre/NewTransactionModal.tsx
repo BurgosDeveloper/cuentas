@@ -3,18 +3,27 @@ import {
   StyleSheet,
   Text,
   View,
-  Modal,
   TextInput,
   TouchableOpacity,
   ScrollView,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../../theme/colors';
+import { GlassSheetModal } from '../../components/GlassSheetModal';
+import {
+  ClayButton,
+  BouncyCheck,
+  ShakeView,
+  ScalePressable,
+} from '../../components/AnimatedWidgets';
 import { useFinancial } from '../../context/FinancialContext';
-import { CreateTransactionSchema, UpdateTransactionSchema, MASTER_CREATOR_CODE } from '@cuentas/shared';
+import {
+  CreateTransactionSchema,
+  UpdateTransactionSchema,
+  MASTER_CREATOR_CODE,
+} from '@cuentas/shared';
 
 interface NewTransactionModalProps {
   visible: boolean;
@@ -41,13 +50,16 @@ export const NewTransactionModal: React.FC<NewTransactionModalProps> = ({
   const [isSettled, setIsSettled] = useState(false);
   const [note, setNote] = useState('');
   const [masterCode, setMasterCode] = useState('');
+  const [shakeTrigger, setShakeTrigger] = useState(0);
   const [saving, setSaving] = useState(false);
 
-  // Splits dinámicos (ej. Servidor = 30$ -> arow 25 - basilico 5)
-  const [splits, setSplits] = useState<Array<{ thirdPartyId: string; amount: string; note: string }>>([]);
+  const [splits, setSplits] = useState<
+    Array<{ thirdPartyId: string; amount: string; note: string }>
+  >([]);
 
   useEffect(() => {
     if (!visible) return;
+    setShakeTrigger(0);
     if (editingTransaction) {
       setType(editingTransaction.type || 'EXPENSE');
       setTitle(editingTransaction.title || '');
@@ -92,7 +104,6 @@ export const NewTransactionModal: React.FC<NewTransactionModalProps> = ({
     if (curr === 'USD') {
       setExchangeRate('1');
     }
-    // Si hay una cuenta con esa moneda, sugerirla automáticamente
     const matchingAcc = accounts.find((a) => a.currency === curr);
     if (matchingAcc) {
       setSelectedAccountId(matchingAcc.id);
@@ -129,7 +140,8 @@ export const NewTransactionModal: React.FC<NewTransactionModalProps> = ({
 
   const handleSave = async () => {
     const parsedAmount = parseFloat(amount.replace(/,/g, '.'));
-    const parsedRate = currency === 'USD' ? 1.0 : parseFloat(exchangeRate.replace(/,/g, '.')) || 1.0;
+    const parsedRate =
+      currency === 'USD' ? 1.0 : parseFloat(exchangeRate.replace(/,/g, '.')) || 1.0;
 
     if (!title.trim()) {
       Alert.alert('Validación', 'El concepto es obligatorio.');
@@ -167,7 +179,7 @@ export const NewTransactionModal: React.FC<NewTransactionModalProps> = ({
 
     if (isEditing) {
       if (masterCode.trim() !== MASTER_CREATOR_CODE) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        setShakeTrigger((c) => c + 1);
         Alert.alert(
           'Código de Creador Requerido',
           'Para editar un registro existente debes ingresar el código único de programador.'
@@ -217,364 +229,350 @@ export const NewTransactionModal: React.FC<NewTransactionModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
-      <View style={styles.overlay}>
-        <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <View>
-              <Text style={styles.modalTitle}>
-                {isEditing ? 'Editar Movimiento' : 'Nuevo Movimiento'}
+    <GlassSheetModal visible={visible} onClose={onClose} mode="sheet" maxHeight="92%">
+      <ShakeView shakeTrigger={shakeTrigger}>
+        <View style={styles.modalHeader}>
+          <View>
+            <Text style={styles.modalTitle}>
+              {isEditing ? 'Editar Movimiento' : 'Nuevo Movimiento'}
+            </Text>
+            {isEditing && (
+              <Text style={styles.modalSubtitle}>
+                Protegido por Código Único de Creador • Auditoría BD
               </Text>
-              {isEditing && (
-                <Text style={styles.modalSubtitle}>
-                  Protegido por Código Único de Creador • Auditoría BD
-                </Text>
-              )}
-            </View>
-            <TouchableOpacity onPress={onClose} disabled={saving}>
-              <Ionicons name="close" size={24} color={Colors.textSecondary} />
-            </TouchableOpacity>
+            )}
+          </View>
+          <TouchableOpacity onPress={onClose} disabled={saving}>
+            <Ionicons name="close" size={24} color={Colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView style={styles.formScroll} showsVerticalScrollIndicator={false}>
+          {/* Selector Tipo: Ingreso / Egreso */}
+          <View style={styles.typeSelector}>
+            <ScalePressable
+              style={[
+                styles.typeBtn,
+                type === 'EXPENSE' && {
+                  backgroundColor: Colors.danger,
+                  borderTopColor: 'rgba(255,200,200,0.6)',
+                },
+              ]}
+              onPress={() => setType('EXPENSE')}
+              scaleTo={0.96}
+              haptic
+            >
+              <Ionicons
+                name="arrow-up-circle"
+                size={16}
+                color={type === 'EXPENSE' ? Colors.bgDark : Colors.danger}
+              />
+              <Text
+                style={[
+                  styles.typeBtnText,
+                  type === 'EXPENSE' && { color: Colors.bgDark, fontWeight: '900' },
+                ]}
+              >
+                Egreso (Gasto)
+              </Text>
+            </ScalePressable>
+
+            <ScalePressable
+              style={[
+                styles.typeBtn,
+                type === 'INCOME' && {
+                  backgroundColor: Colors.success,
+                  borderTopColor: 'rgba(200,255,220,0.6)',
+                },
+              ]}
+              onPress={() => setType('INCOME')}
+              scaleTo={0.96}
+              haptic
+            >
+              <Ionicons
+                name="arrow-down-circle"
+                size={16}
+                color={type === 'INCOME' ? Colors.bgDark : Colors.success}
+              />
+              <Text
+                style={[
+                  styles.typeBtnText,
+                  type === 'INCOME' && { color: Colors.bgDark, fontWeight: '900' },
+                ]}
+              >
+                Ingreso (Cobro)
+              </Text>
+            </ScalePressable>
           </View>
 
-          <ScrollView style={styles.formScroll} showsVerticalScrollIndicator={false}>
-            {/* Selector Tipo: Ingreso / Egreso */}
-            <View style={styles.typeSelector}>
-              <TouchableOpacity
-                style={[
-                  styles.typeBtn,
-                  type === 'EXPENSE' && { backgroundColor: Colors.danger },
-                ]}
-                onPress={() => setType('EXPENSE')}
-              >
-                <Ionicons
-                  name="arrow-up-circle"
-                  size={16}
-                  color={type === 'EXPENSE' ? Colors.bgDark : Colors.danger}
-                />
-                <Text
-                  style={[
-                    styles.typeBtnText,
-                    type === 'EXPENSE' && { color: Colors.bgDark, fontWeight: '800' },
-                  ]}
-                >
-                  Egreso (Gasto)
-                </Text>
-              </TouchableOpacity>
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Concepto / Descripción</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="ej. Servidor, Tortas, Kenyer, Moto..."
+              placeholderTextColor={Colors.textMuted}
+              value={title}
+              onChangeText={setTitle}
+            />
+          </View>
 
-              <TouchableOpacity
-                style={[
-                  styles.typeBtn,
-                  type === 'INCOME' && { backgroundColor: Colors.success },
-                ]}
-                onPress={() => setType('INCOME')}
-              >
-                <Ionicons
-                  name="arrow-down-circle"
-                  size={16}
-                  color={type === 'INCOME' ? Colors.bgDark : Colors.success}
-                />
-                <Text
-                  style={[
-                    styles.typeBtnText,
-                    type === 'INCOME' && { color: Colors.bgDark, fontWeight: '800' },
-                  ]}
-                >
-                  Ingreso (Cobro)
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Concepto */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Concepto / Descripción</Text>
+          <View style={styles.row}>
+            <View style={[styles.inputGroup, { flex: 1.2 }]}>
+              <Text style={styles.label}>Monto</Text>
               <TextInput
                 style={styles.input}
-                placeholder="ej. Servidor, Tortas, Kenyer, Moto..."
+                placeholder="0.00"
                 placeholderTextColor={Colors.textMuted}
-                value={title}
-                onChangeText={setTitle}
+                keyboardType="decimal-pad"
+                value={amount}
+                onChangeText={(v) => setAmount(v.replace(/,/g, '.'))}
               />
             </View>
 
-            {/* Monto y Moneda */}
-            <View style={styles.row}>
-              <View style={[styles.inputGroup, { flex: 1.2 }]}>
-                <Text style={styles.label}>Monto</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="0.00"
-                  placeholderTextColor={Colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={amount}
-                  onChangeText={(v) => setAmount(v.replace(/,/g, '.'))}
-                />
-              </View>
-
-              <View style={[styles.inputGroup, { flex: 1 }]}>
-                <Text style={styles.label}>Moneda</Text>
-                <View style={styles.currencyRow}>
-                  {(['USD', 'VES', 'COP'] as const).map((curr) => (
-                    <TouchableOpacity
-                      key={curr}
+            <View style={[styles.inputGroup, { flex: 1 }]}>
+              <Text style={styles.label}>Moneda</Text>
+              <View style={styles.currencyRow}>
+                {(['USD', 'VES', 'COP'] as const).map((curr) => (
+                  <TouchableOpacity
+                    key={curr}
+                    style={[styles.currPill, currency === curr && styles.currPillActive]}
+                    onPress={() => handleCurrencyChange(curr)}
+                  >
+                    <Text
                       style={[
-                        styles.currPill,
-                        currency === curr && styles.currPillActive,
+                        styles.currPillText,
+                        currency === curr && styles.currPillTextActive,
                       ]}
-                      onPress={() => handleCurrencyChange(curr)}
                     >
-                      <Text
-                        style={[
-                          styles.currPillText,
-                          currency === curr && styles.currPillTextActive,
-                        ]}
-                      >
-                        {curr}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
+                      {curr}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
+          </View>
 
-            {/* Tasa si no es USD */}
-            {currency !== 'USD' && (
-              <View style={styles.inputGroup}>
-                <Text style={styles.label}>Tasa de cambio hacia USD</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="ej. 3200 (COP) o 1000 (VES)"
-                  placeholderTextColor={Colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={exchangeRate}
-                  onChangeText={(v) => setExchangeRate(v.replace(/,/g, '.'))}
-                />
-              </View>
-            )}
-
-            {/* Cuenta Vinculada */}
+          {currency !== 'USD' && (
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Cuenta Financiera Afectada</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillsScroll}>
-                {accounts.map((acc) => (
+              <Text style={styles.label}>Tasa de cambio hacia USD</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="ej. 3200 (COP) o 1000 (VES)"
+                placeholderTextColor={Colors.textMuted}
+                keyboardType="decimal-pad"
+                value={exchangeRate}
+                onChangeText={(v) => setExchangeRate(v.replace(/,/g, '.'))}
+              />
+            </View>
+          )}
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Cuenta Financiera Afectada</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.pillsScroll}
+            >
+              {accounts.map((acc) => (
+                <TouchableOpacity
+                  key={acc.id}
+                  style={[
+                    styles.accountPill,
+                    (selectedAccountId === acc.id ||
+                      (!selectedAccountId && acc === accounts[0])) &&
+                      styles.accountPillActive,
+                  ]}
+                  onPress={() => handleSelectAccount(acc)}
+                >
+                  <Ionicons name="wallet-outline" size={14} color={Colors.accentGold} />
+                  <Text style={styles.accountPillText}>
+                    {acc.name} ({acc.currency})
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+
+          {thirds.length > 0 && splits.length === 0 && (
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Asignar a Tercero (Opcional)</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.pillsScroll}
+              >
+                <TouchableOpacity
+                  style={[styles.thirdPill, !selectedThirdId && styles.thirdPillActive]}
+                  onPress={() => setSelectedThirdId(null)}
+                >
+                  <Text style={styles.thirdPillText}>Ninguno</Text>
+                </TouchableOpacity>
+                {thirds.map((th) => (
                   <TouchableOpacity
-                    key={acc.id}
+                    key={th.id}
                     style={[
-                      styles.accountPill,
-                      (selectedAccountId === acc.id || (!selectedAccountId && acc === accounts[0])) &&
-                        styles.accountPillActive,
+                      styles.thirdPill,
+                      selectedThirdId === th.id && styles.thirdPillActive,
                     ]}
-                    onPress={() => handleSelectAccount(acc)}
+                    onPress={() => setSelectedThirdId(th.id)}
                   >
-                    <Ionicons name="wallet-outline" size={14} color={Colors.accentGold} />
-                    <Text style={styles.accountPillText}>
-                      {acc.name} ({acc.currency})
-                    </Text>
+                    <Text style={styles.thirdPillText}>{th.name}</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
             </View>
+          )}
 
-            {/* Tercero Asociado (opcional si es directo) */}
-            {thirds.length > 0 && splits.length === 0 && (
-              <View style={styles.inputGroup}>
-                <Text style={styles.label}>Asignar a Tercero (Opcional)</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillsScroll}>
-                  <TouchableOpacity
-                    style={[styles.thirdPill, !selectedThirdId && styles.thirdPillActive]}
-                    onPress={() => setSelectedThirdId(null)}
-                  >
-                    <Text style={styles.thirdPillText}>Ninguno</Text>
-                  </TouchableOpacity>
-                  {thirds.map((th) => (
-                    <TouchableOpacity
-                      key={th.id}
-                      style={[
-                        styles.thirdPill,
-                        selectedThirdId === th.id && styles.thirdPillActive,
-                      ]}
-                      onPress={() => setSelectedThirdId(th.id)}
-                    >
-                      <Text style={styles.thirdPillText}>{th.name}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-            )}
+          <View style={styles.splitSection}>
+            <View style={styles.splitHeader}>
+              <Text style={styles.label}>Reparto de Gasto con Terceros (Splits)</Text>
+              <TouchableOpacity style={styles.addSplitBtn} onPress={addSplit}>
+                <Ionicons name="add-circle" size={16} color={Colors.accentGold} />
+                <Text style={styles.addSplitText}>+ Añadir</Text>
+              </TouchableOpacity>
+            </View>
 
-            {/* Repartos / Splits */}
-            <View style={styles.splitSection}>
-              <View style={styles.splitHeader}>
-                <Text style={styles.label}>Reparto de Gasto con Terceros (Splits)</Text>
-                <TouchableOpacity style={styles.addSplitBtn} onPress={addSplit}>
-                  <Ionicons name="add-circle" size={16} color={Colors.accentGold} />
-                  <Text style={styles.addSplitText}>+ Añadir</Text>
-                </TouchableOpacity>
-              </View>
-
-              {splits.map((s, idx) => (
-                <View key={idx} style={styles.splitRow}>
-                  <View style={{ flex: 1.5 }}>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                      {thirds.map((t) => (
-                        <TouchableOpacity
-                          key={t.id}
+            {splits.map((s, idx) => (
+              <View key={idx} style={styles.splitRow}>
+                <View style={{ flex: 1.5 }}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    {thirds.map((t) => (
+                      <TouchableOpacity
+                        key={t.id}
+                        style={[
+                          styles.splitThirdPill,
+                          s.thirdPartyId === t.id && styles.splitThirdPillActive,
+                        ]}
+                        onPress={() => updateSplit(idx, 'thirdPartyId', t.id)}
+                      >
+                        <Text
                           style={[
-                            styles.splitThirdPill,
-                            s.thirdPartyId === t.id && styles.splitThirdPillActive,
+                            styles.splitThirdText,
+                            s.thirdPartyId === t.id && {
+                              color: Colors.bgDark,
+                              fontWeight: '800',
+                            },
                           ]}
-                          onPress={() => updateSplit(idx, 'thirdPartyId', t.id)}
                         >
-                          <Text
-                            style={[
-                              styles.splitThirdText,
-                              s.thirdPartyId === t.id && { color: Colors.bgDark, fontWeight: '800' },
-                            ]}
-                          >
-                            {t.name}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </ScrollView>
-                  </View>
-                  <TextInput
-                    style={[styles.input, { flex: 0.8, height: 38 }]}
-                    placeholder="Monto $"
-                    placeholderTextColor={Colors.textMuted}
-                    keyboardType="decimal-pad"
-                    value={s.amount}
-                    onChangeText={(val) => updateSplit(idx, 'amount', val)}
-                  />
-                  <TouchableOpacity onPress={() => removeSplit(idx)}>
-                    <Ionicons name="trash-outline" size={18} color={Colors.danger} />
-                  </TouchableOpacity>
-                </View>
-              ))}
-            </View>
-
-            {/* Proyectos */}
-            {projects.length > 0 && (
-              <View style={styles.inputGroup}>
-                <Text style={styles.label}>Asignar a Proyecto (Opcional)</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillsScroll}>
-                  <TouchableOpacity
-                    style={[styles.thirdPill, !selectedProjectId && styles.thirdPillActive]}
-                    onPress={() => setSelectedProjectId(null)}
-                  >
-                    <Text style={styles.thirdPillText}>Ninguno</Text>
-                  </TouchableOpacity>
-                  {projects.map((p) => (
-                    <TouchableOpacity
-                      key={p.id}
-                      style={[
-                        styles.thirdPill,
-                        selectedProjectId === p.id && styles.thirdPillActive,
-                      ]}
-                      onPress={() => setSelectedProjectId(p.id)}
-                    >
-                      <Text style={styles.thirdPillText}>{p.name}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-            )}
-
-            {/* Nota / Observación */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Nota / Observación (Opcional)</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Detalle adicional o referencia..."
-                placeholderTextColor={Colors.textMuted}
-                value={note}
-                onChangeText={setNote}
-              />
-            </View>
-
-            {/* Estado inicial */}
-            <TouchableOpacity
-              style={styles.settledToggleRow}
-              onPress={() => setIsSettled(!isSettled)}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.settledBox, isSettled && styles.settledBoxChecked]}>
-                {isSettled && <Ionicons name="checkmark" size={16} color={Colors.bgDark} />}
-              </View>
-              <View>
-                <Text style={styles.settledTitle}>
-                  {isSettled ? 'Marcado como Saldado / Pagado' : 'Pendiente por Cuadrar'}
-                </Text>
-                <Text style={styles.settledSubtitle}>
-                  {isSettled
-                    ? 'No impactará la suma del Cuadre Diario'
-                    : 'Aparecerá activo en la lista del Cuadre'}
-                </Text>
-              </View>
-            </TouchableOpacity>
-
-            {/* Si está editando, pedir el código único de programador */}
-            {isEditing && (
-              <View style={styles.masterCodeBox}>
-                <View style={styles.masterCodeHeader}>
-                  <Ionicons name="key" size={16} color={Colors.accentGold} />
-                  <Text style={styles.masterCodeLabel}>
-                    Código Único de Programador (Obligatorio para Editar)
-                  </Text>
+                          {t.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
                 </View>
                 <TextInput
-                  style={styles.masterCodeInput}
-                  placeholder="Ingresa el código de creador..."
+                  style={[styles.input, { flex: 0.8, height: 38 }]}
+                  placeholder="Monto $"
                   placeholderTextColor={Colors.textMuted}
-                  keyboardType="number-pad"
-                  secureTextEntry
-                  value={masterCode}
-                  onChangeText={setMasterCode}
+                  keyboardType="decimal-pad"
+                  value={s.amount}
+                  onChangeText={(val) => updateSplit(idx, 'amount', val)}
                 />
+                <TouchableOpacity onPress={() => removeSplit(idx)}>
+                  <Ionicons name="trash-outline" size={18} color={Colors.danger} />
+                </TouchableOpacity>
               </View>
-            )}
+            ))}
+          </View>
 
-            <TouchableOpacity
-              style={styles.saveBtn}
-              onPress={handleSave}
-              disabled={saving}
-              activeOpacity={0.8}
-            >
-              {saving ? (
-                <ActivityIndicator color={Colors.bgDark} />
-              ) : (
-                <>
-                  <Text style={styles.saveBtnText}>
-                    {isEditing ? 'Autorizar y Guardar Cambios' : 'Guardar Movimiento'}
-                  </Text>
-                  <Ionicons
-                    name={isEditing ? 'shield-checkmark' : 'save-outline'}
-                    size={18}
-                    color={Colors.bgDark}
-                  />
-                </>
-              )}
-            </TouchableOpacity>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+          {projects.length > 0 && (
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Asignar a Proyecto (Opcional)</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.pillsScroll}
+              >
+                <TouchableOpacity
+                  style={[styles.thirdPill, !selectedProjectId && styles.thirdPillActive]}
+                  onPress={() => setSelectedProjectId(null)}
+                >
+                  <Text style={styles.thirdPillText}>Ninguno</Text>
+                </TouchableOpacity>
+                {projects.map((p) => (
+                  <TouchableOpacity
+                    key={p.id}
+                    style={[
+                      styles.thirdPill,
+                      selectedProjectId === p.id && styles.thirdPillActive,
+                    ]}
+                    onPress={() => setSelectedProjectId(p.id)}
+                  >
+                    <Text style={styles.thirdPillText}>{p.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Nota / Observación (Opcional)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Detalle adicional o referencia..."
+              placeholderTextColor={Colors.textMuted}
+              value={note}
+              onChangeText={setNote}
+            />
+          </View>
+
+          <TouchableOpacity
+            style={styles.settledToggleRow}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              setIsSettled(!isSettled);
+            }}
+            activeOpacity={0.75}
+          >
+            <BouncyCheck checked={isSettled} size={24} activeColor={Colors.accentGold} />
+            <View>
+              <Text style={styles.settledTitle}>
+                {isSettled ? 'Marcado como Saldado / Pagado' : 'Pendiente por Cuadrar'}
+              </Text>
+              <Text style={styles.settledSubtitle}>
+                {isSettled
+                  ? 'No impactará la suma del Cuadre Diario'
+                  : 'Aparecerá activo en la lista del Cuadre'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          {isEditing && (
+            <View style={styles.masterCodeBox}>
+              <View style={styles.masterCodeHeader}>
+                <Ionicons name="key" size={16} color={Colors.accentGold} />
+                <Text style={styles.masterCodeLabel}>
+                  Código Único de Programador (Obligatorio para Editar)
+                </Text>
+              </View>
+              <TextInput
+                style={styles.masterCodeInput}
+                placeholder="Ingresa el código de creador..."
+                placeholderTextColor={Colors.textMuted}
+                keyboardType="number-pad"
+                secureTextEntry
+                value={masterCode}
+                onChangeText={setMasterCode}
+              />
+            </View>
+          )}
+
+          <ClayButton
+            title={isEditing ? 'Autorizar y Guardar Cambios' : 'Guardar Movimiento'}
+            iconRight={isEditing ? 'shield-checkmark' : 'save-outline'}
+            variant="gold"
+            shimmer
+            loading={saving}
+            onPress={handleSave}
+            style={{ marginTop: 10, marginBottom: 18 }}
+          />
+        </ScrollView>
+      </ShakeView>
+    </GlassSheetModal>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.78)',
-    justifyContent: 'flex-end',
-  },
-  modalContainer: {
-    backgroundColor: '#0D1322',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1.2,
-    borderColor: Colors.borderGlass,
-    maxHeight: '92%',
-    padding: 20,
-  },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -583,7 +581,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '900',
     color: Colors.accentGold,
   },
   modalSubtitle: {
@@ -592,7 +590,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   formScroll: {
-    marginBottom: 20,
+    maxHeight: 540,
   },
   typeSelector: {
     flexDirection: 'row',
@@ -605,31 +603,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    paddingVertical: 11,
+    borderRadius: 13,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(255,255,255,0.16)',
+    borderBottomWidth: 1.5,
+    borderBottomColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
   },
   typeBtnText: {
     color: Colors.textSecondary,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   inputGroup: {
     marginBottom: 14,
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Colors.textSecondary,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: 'rgba(7, 10, 18, 0.6)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(4, 7, 15, 0.72)',
+    borderRadius: 13,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(0,0,0,0.55)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.1)',
     color: Colors.textPrimary,
     paddingHorizontal: 12,
     height: 46,
@@ -649,9 +651,10 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: 9,
     borderWidth: 1,
     borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(4, 7, 15, 0.5)',
   },
   currPillActive: {
     backgroundColor: Colors.accentGold,
@@ -664,6 +667,7 @@ const styles = StyleSheet.create({
   },
   currPillTextActive: {
     color: Colors.bgDark,
+    fontWeight: '900',
   },
   pillsScroll: {
     flexDirection: 'row',
@@ -674,44 +678,50 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    borderRadius: 11,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.15)',
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.5)',
     marginRight: 8,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
   },
   accountPillActive: {
-    borderColor: Colors.accentGold,
-    backgroundColor: 'rgba(255, 215, 0, 0.15)',
+    borderTopColor: Colors.clayGoldTop,
+    backgroundColor: 'rgba(255, 215, 0, 0.16)',
   },
   accountPillText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Colors.textPrimary,
   },
   thirdPill: {
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingVertical: 7,
+    borderRadius: 9,
     borderWidth: 1,
     borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(4, 7, 15, 0.5)',
     marginRight: 6,
   },
   thirdPillActive: {
     borderColor: Colors.accentGold,
-    backgroundColor: 'rgba(255, 215, 0, 0.15)',
+    backgroundColor: 'rgba(255, 215, 0, 0.16)',
   },
   thirdPillText: {
     fontSize: 12,
     color: Colors.textPrimary,
+    fontWeight: '600',
   },
   splitSection: {
     marginVertical: 10,
     padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
-    backgroundColor: 'rgba(255,255,255,0.02)',
+    borderRadius: 14,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.12)',
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(4, 7, 15, 0.5)',
   },
   splitHeader: {
     flexDirection: 'row',
@@ -727,7 +737,7 @@ const styles = StyleSheet.create({
   addSplitText: {
     color: Colors.accentGold,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   splitRow: {
     flexDirection: 'row',
@@ -738,7 +748,7 @@ const styles = StyleSheet.create({
   splitThirdPill: {
     paddingHorizontal: 8,
     paddingVertical: 6,
-    borderRadius: 6,
+    borderRadius: 7,
     borderWidth: 1,
     borderColor: Colors.borderGlass,
     marginRight: 4,
@@ -754,25 +764,12 @@ const styles = StyleSheet.create({
   settledToggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     marginVertical: 14,
-  },
-  settledBox: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: Colors.textSecondary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  settledBoxChecked: {
-    backgroundColor: Colors.accentGold,
-    borderColor: Colors.accentGold,
   },
   settledTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.textPrimary,
   },
   settledSubtitle: {
@@ -780,7 +777,7 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
   },
   masterCodeBox: {
-    backgroundColor: 'rgba(255, 215, 0, 0.08)',
+    backgroundColor: 'rgba(255, 215, 0, 0.09)',
     borderRadius: 14,
     borderWidth: 1.2,
     borderColor: Colors.borderGold,
@@ -799,8 +796,8 @@ const styles = StyleSheet.create({
     color: Colors.accentGold,
   },
   masterCodeInput: {
-    backgroundColor: 'rgba(7, 10, 18, 0.85)',
-    borderRadius: 10,
+    backgroundColor: 'rgba(4, 7, 15, 0.85)',
+    borderRadius: 11,
     borderWidth: 1,
     borderColor: Colors.accentGold,
     color: Colors.accentGold,
@@ -809,21 +806,5 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
     letterSpacing: 4,
-  },
-  saveBtn: {
-    flexDirection: 'row',
-    backgroundColor: Colors.accentGold,
-    borderRadius: 14,
-    height: 50,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 10,
-    marginBottom: 20,
-  },
-  saveBtnText: {
-    color: Colors.bgDark,
-    fontSize: 15,
-    fontWeight: '800',
   },
 });

@@ -22,7 +22,7 @@ import Svg, {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../theme/colors';
-import { AnimatedProgressBar } from './AnimatedWidgets';
+import { AnimatedProgressBar, CountUpNumber } from './AnimatedWidgets';
 
 export interface DailyData {
   date: string;
@@ -80,12 +80,11 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
   const [containerWidth, setContainerWidth] = useState<number>(310);
   const [selectedIndex, setSelectedIndex] = useState<number>(6);
   const fadeAnim = useRef(new Animated.Value(1)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
 
-  // Construir siempre una ventana limpia y exacta de los últimos 7 días calendario
   const normalizedDays = useMemo(() => {
     const map = new Map<string, { date: string; income: number; expense: number }>();
 
-    // 1. Pre-poblar los últimos 7 días calendario
     const today = new Date();
     for (let i = 6; i >= 0; i--) {
       const d = new Date(today);
@@ -97,7 +96,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
       map.set(key, { date: key, income: 0, expense: 0 });
     }
 
-    // 2. Si tenemos transacciones en memoria, calcular por día para precisión instantánea
     if (transactions && transactions.length > 0) {
       for (const tx of transactions) {
         if (!tx.date) continue;
@@ -113,7 +111,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
         }
       }
     } else if (data && data.length > 0) {
-      // 3. Respaldo desde stats.chartDaily
       for (const item of data) {
         const key = item.date.slice(0, 10);
         if (map.has(key)) {
@@ -128,8 +125,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
 
     const result = Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
 
-    // Si hay días históricos con actividad fuera de los últimos 7 días y los últimos 7 están vacíos,
-    // mostrar los últimos 7 registros con actividad + días recientes
     const hasActivityInWindow = result.some((d) => d.income > 0 || d.expense > 0);
     if (!hasActivityInWindow && data.length > 0) {
       const recentActive = data.slice(-7);
@@ -170,7 +165,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
   }, [data, transactions]);
 
   useEffect(() => {
-    // Seleccionar por defecto el último día con actividad o Hoy (índice 6)
     let lastActive = 6;
     for (let i = normalizedDays.length - 1; i >= 0; i--) {
       if (normalizedDays[i].income > 0 || normalizedDays[i].expense > 0) {
@@ -185,17 +179,32 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
     if (nextMode === mode) return;
     Haptics.selectionAsync().catch(() => {});
     Animated.sequence([
-      Animated.timing(fadeAnim, {
-        toValue: 0.25,
-        duration: 110,
-        useNativeDriver: true,
-      }),
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 240,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 0.25,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(scaleAnim, {
+          toValue: 0.96,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 240,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(scaleAnim, {
+          toValue: 1,
+          tension: 80,
+          friction: 8,
+          useNativeDriver: true,
+        }),
+      ]),
     ]).start();
     setMode(nextMode);
   };
@@ -212,14 +221,12 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
     }
   };
 
-  // Métricas consolidadas del período
   const metrics = useMemo(() => {
     const totalIncome = normalizedDays.reduce((acc, d) => acc + d.income, 0);
     const totalExpense = normalizedDays.reduce((acc, d) => acc + d.expense, 0);
     const netFlow = totalIncome - totalExpense;
     const totalVolume = totalIncome + totalExpense;
 
-    // Índice de Productividad Financiera (0 - 100%)
     let productivityScore = 50;
     if (totalVolume > 0) {
       productivityScore = Math.round((totalIncome / totalVolume) * 100);
@@ -229,7 +236,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
       productivityScore = Math.round((pInc / (pInc + pExp)) * 100);
     }
 
-    // Mejor día
     let bestDay = normalizedDays[normalizedDays.length - 1];
     for (const d of normalizedDays) {
       if (d.income - d.expense > bestDay.income - bestDay.expense) {
@@ -255,7 +261,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
   const activeDay = normalizedDays[selectedIndex] || normalizedDays[normalizedDays.length - 1];
   const activeDayNet = (activeDay?.income || 0) - (activeDay?.expense || 0);
 
-  // Dimensiones SVG seguras al 100%
   const svgWidth = Math.max(240, containerWidth);
   const svgHeight = 195;
   const padLeft = 40;
@@ -269,7 +274,7 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
     ...normalizedDays.map((d) => Math.max(d.income, d.expense)),
     10
   );
-  // Redondear techo del eje Y para grillas limpias
+
   const yMax = useMemo(() => {
     if (rawMax <= 10) return 10;
     const magnitude = Math.pow(10, Math.floor(Math.log10(rawMax)));
@@ -289,7 +294,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
 
   const stepX = plotWidth / normalizedDays.length;
 
-  // Puntos para modo Tendencia (Curva Bezier)
   const incomePoints = normalizedDays.map((d, idx) => ({
     x: padLeft + stepX * idx + stepX / 2,
     y: padTop + plotHeight * (1 - Math.min(d.income / yMax, 1)),
@@ -314,7 +318,7 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
 
   return (
     <View style={styles.container} onLayout={onLayout}>
-      {/* Cabecera de Selector de Gráfico + Score */}
+      {/* Cabecera de Selector Claymorphic + Score */}
       <View style={styles.topControlsRow}>
         <View style={styles.scoreBadge}>
           <Ionicons
@@ -388,16 +392,20 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
         </View>
       </View>
 
-      {/* Tarjetas KPI de 7 Días */}
+      {/* Tarjetas KPI de 7 Días en Pozo Claymorphic con Conteo Animado */}
       <View style={styles.kpiStrip}>
         <View style={styles.kpiBox}>
           <View style={styles.kpiHeaderRow}>
             <View style={[styles.dot, { backgroundColor: Colors.success }]} />
             <Text style={styles.kpiTitle}>Ingresos 7D</Text>
           </View>
-          <Text style={[styles.kpiAmount, { color: Colors.success }]}>
-            +${metrics.totalIncome.toFixed(2)}
-          </Text>
+          <CountUpNumber
+            value={metrics.totalIncome}
+            prefix="+$"
+            decimals={2}
+            locale={false}
+            style={[styles.kpiAmount, { color: Colors.success }]}
+          />
         </View>
 
         <View style={styles.kpiDivider} />
@@ -407,9 +415,13 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
             <View style={[styles.dot, { backgroundColor: Colors.danger }]} />
             <Text style={styles.kpiTitle}>Egresos 7D</Text>
           </View>
-          <Text style={[styles.kpiAmount, { color: Colors.danger }]}>
-            -${metrics.totalExpense.toFixed(2)}
-          </Text>
+          <CountUpNumber
+            value={metrics.totalExpense}
+            prefix="-$"
+            decimals={2}
+            locale={false}
+            style={[styles.kpiAmount, { color: Colors.danger }]}
+          />
         </View>
 
         <View style={styles.kpiDivider} />
@@ -419,39 +431,40 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
             <View style={[styles.dot, { backgroundColor: Colors.accentGold }]} />
             <Text style={styles.kpiTitle}>Flujo Neto</Text>
           </View>
-          <Text
+          <CountUpNumber
+            value={Math.abs(metrics.netFlow)}
+            prefix={metrics.netFlow >= 0 ? '+$' : '-$'}
+            decimals={2}
+            locale={false}
             style={[
               styles.kpiAmount,
               { color: metrics.netFlow >= 0 ? Colors.accentGold : Colors.danger },
             ]}
-          >
-            {metrics.netFlow >= 0
-              ? `+$${metrics.netFlow.toFixed(2)}`
-              : `-$${Math.abs(metrics.netFlow).toFixed(2)}`}
-          </Text>
+          />
         </View>
       </View>
 
-      <Animated.View style={{ opacity: fadeAnim, width: '100%' }}>
+      <Animated.View style={{ opacity: fadeAnim, transform: [{ scale: scaleAnim }], width: '100%' }}>
         {mode === 'bars' && (
           <View>
             <Svg width={svgWidth} height={svgHeight}>
               <Defs>
                 <SvgLinearGradient id="incBarGrad" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0%" stopColor="#00E676" stopOpacity="1" />
-                  <Stop offset="100%" stopColor="#00964B" stopOpacity="0.82" />
+                  <Stop offset="0%" stopColor="#69F0AE" stopOpacity="1" />
+                  <Stop offset="45%" stopColor="#00E676" stopOpacity="1" />
+                  <Stop offset="100%" stopColor="#008E46" stopOpacity="0.82" />
                 </SvgLinearGradient>
                 <SvgLinearGradient id="expBarGrad" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0%" stopColor="#FF5252" stopOpacity="1" />
+                  <Stop offset="0%" stopColor="#FF8A80" stopOpacity="1" />
+                  <Stop offset="45%" stopColor="#FF5252" stopOpacity="1" />
                   <Stop offset="100%" stopColor="#B71C1C" stopOpacity="0.82" />
                 </SvgLinearGradient>
                 <SvgLinearGradient id="selectedColGrad" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0%" stopColor="#FFD700" stopOpacity="0.16" />
+                  <Stop offset="0%" stopColor="#FFD700" stopOpacity="0.20" />
                   <Stop offset="100%" stopColor="#FFD700" stopOpacity="0.02" />
                 </SvgLinearGradient>
               </Defs>
 
-              {/* Líneas horizontales de escala Y */}
               {yTicks.map((t, i) => (
                 <G key={`grid-${i}`}>
                   <Line
@@ -476,13 +489,12 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                 </G>
               ))}
 
-              {/* Barras Agrupadas por Día */}
               {normalizedDays.map((item, idx) => {
                 const groupX = padLeft + stepX * idx;
                 const centerX = groupX + stepX / 2;
                 const isSelected = idx === selectedIndex;
 
-                const barW = Math.min(11, Math.max(7, (stepX - 10) / 2));
+                const barW = Math.min(12, Math.max(7, (stepX - 10) / 2));
                 const gap = 3;
 
                 const incRatio = Math.min(item.income / yMax, 1);
@@ -499,21 +511,20 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
 
                 return (
                   <G key={item.date} onPress={() => handleSelectDay(idx)}>
-                    {/* Fondo resaltado del día seleccionado */}
                     {isSelected && (
                       <Rect
                         x={groupX + 2}
                         y={padTop - 4}
                         width={stepX - 4}
                         height={plotHeight + 36}
-                        rx={8}
+                        rx={10}
                         fill="url(#selectedColGrad)"
-                        stroke="rgba(255, 215, 0, 0.35)"
+                        stroke="rgba(255, 215, 0, 0.42)"
                         strokeWidth={1}
                       />
                     )}
 
-                    {/* Barra Ingreso */}
+                    {/* Barra Ingreso + Reflejo superior */}
                     <Rect
                       x={incX}
                       y={incY}
@@ -522,8 +533,18 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                       rx={barW / 2}
                       fill={item.income > 0 ? 'url(#incBarGrad)' : 'rgba(255,255,255,0.1)'}
                     />
+                    {item.income > 0 && (
+                      <Rect
+                        x={incX + 1.5}
+                        y={incY + 1}
+                        width={Math.max(2, barW - 3)}
+                        height={2}
+                        rx={1}
+                        fill="rgba(255,255,255,0.55)"
+                      />
+                    )}
 
-                    {/* Barra Egreso */}
+                    {/* Barra Egreso + Reflejo superior */}
                     <Rect
                       x={expX}
                       y={expY}
@@ -532,8 +553,17 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                       rx={barW / 2}
                       fill={item.expense > 0 ? 'url(#expBarGrad)' : 'rgba(255,255,255,0.1)'}
                     />
+                    {item.expense > 0 && (
+                      <Rect
+                        x={expX + 1.5}
+                        y={expY + 1}
+                        width={Math.max(2, barW - 3)}
+                        height={2}
+                        rx={1}
+                        fill="rgba(255,255,255,0.5)"
+                      />
+                    )}
 
-                    {/* Etiqueta Día (Lun, Mar, HOY) */}
                     <SvgText
                       x={centerX}
                       y={padTop + plotHeight + 15}
@@ -545,7 +575,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                       {item.dayOnly}
                     </SvgText>
 
-                    {/* Número de Día */}
                     <SvgText
                       x={centerX}
                       y={padTop + plotHeight + 27}
@@ -557,7 +586,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                       {item.numOnly}
                     </SvgText>
 
-                    {/* Área táctil invisible de columna completa */}
                     <Rect
                       x={groupX}
                       y={padTop}
@@ -577,16 +605,15 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
             <Svg width={svgWidth} height={svgHeight}>
               <Defs>
                 <SvgLinearGradient id="incAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0%" stopColor="#00E676" stopOpacity="0.40" />
+                  <Stop offset="0%" stopColor="#00E676" stopOpacity="0.45" />
                   <Stop offset="100%" stopColor="#00E676" stopOpacity="0.0" />
                 </SvgLinearGradient>
                 <SvgLinearGradient id="expAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0%" stopColor="#FF5252" stopOpacity="0.34" />
+                  <Stop offset="0%" stopColor="#FF5252" stopOpacity="0.38" />
                   <Stop offset="100%" stopColor="#FF5252" stopOpacity="0.0" />
                 </SvgLinearGradient>
               </Defs>
 
-              {/* Grilla Horizontal */}
               {yTicks.map((t, i) => (
                 <G key={`tgrid-${i}`}>
                   <Line
@@ -611,7 +638,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                 </G>
               ))}
 
-              {/* Línea Guía Vertical del Día Seleccionado */}
               {incomePoints[selectedIndex] && (
                 <Line
                   x1={incomePoints[selectedIndex].x}
@@ -619,22 +645,22 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                   x2={incomePoints[selectedIndex].x}
                   y2={baselineY}
                   stroke={Colors.accentGold}
-                  strokeWidth={1.2}
+                  strokeWidth={1.3}
                   strokeDasharray="3,3"
                 />
               )}
 
-              {/* Áreas Rellenas Suaves */}
               {incomeAreaPath ? <Path d={incomeAreaPath} fill="url(#incAreaGrad)" /> : null}
               {expenseAreaPath ? <Path d={expenseAreaPath} fill="url(#expAreaGrad)" /> : null}
 
-              {/* Curvas Principales */}
+              {/* Halo luminoso exterior detrás de las curvas */}
               {incomeLinePath ? (
                 <Path
                   d={incomeLinePath}
                   fill="none"
                   stroke={Colors.success}
-                  strokeWidth={2.6}
+                  strokeOpacity={0.28}
+                  strokeWidth={6}
                 />
               ) : null}
               {expenseLinePath ? (
@@ -642,11 +668,19 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                   d={expenseLinePath}
                   fill="none"
                   stroke={Colors.danger}
-                  strokeWidth={2.4}
+                  strokeOpacity={0.25}
+                  strokeWidth={5.5}
                 />
               ) : null}
 
-              {/* Nodos Interactivos y Etiquetas X */}
+              {/* Curvas principales */}
+              {incomeLinePath ? (
+                <Path d={incomeLinePath} fill="none" stroke={Colors.success} strokeWidth={2.6} />
+              ) : null}
+              {expenseLinePath ? (
+                <Path d={expenseLinePath} fill="none" stroke={Colors.danger} strokeWidth={2.4} />
+              ) : null}
+
               {normalizedDays.map((item, idx) => {
                 const incPt = incomePoints[idx];
                 const expPt = expensePoints[idx];
@@ -658,7 +692,7 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                     <Circle
                       cx={incPt.x}
                       cy={incPt.y}
-                      r={isSelected ? 5.5 : 3.5}
+                      r={isSelected ? 5.8 : 3.6}
                       fill={isSelected ? Colors.accentGold : Colors.success}
                       stroke="#070A12"
                       strokeWidth={1.5}
@@ -666,7 +700,7 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                     <Circle
                       cx={expPt.x}
                       cy={expPt.y}
-                      r={isSelected ? 5.5 : 3.5}
+                      r={isSelected ? 5.8 : 3.6}
                       fill={isSelected ? Colors.accentGold : Colors.danger}
                       stroke="#070A12"
                       strokeWidth={1.5}
@@ -706,20 +740,16 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
 
         {mode === 'ring' && (
           <View style={styles.ringModeContainer}>
-            {/* Anillo Doble Concéntrico SVG */}
             <View style={styles.ringChartBox}>
               {(() => {
-                const size = 148;
+                const size = 152;
                 const center = size / 2;
-                const outerR = 58;
+                const outerR = 59;
                 const innerR = 42;
                 const outerCircumference = 2 * Math.PI * outerR;
                 const innerCircumference = 2 * Math.PI * innerR;
 
-                const outerProgress = Math.max(
-                  4,
-                  Math.min(100, metrics.productivityScore)
-                );
+                const outerProgress = Math.max(4, Math.min(100, metrics.productivityScore));
                 const innerProgress = Math.max(4, Math.min(100, metrics.settledRate));
 
                 const outerStrokeDashoffset =
@@ -728,19 +758,37 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                   innerCircumference - (innerCircumference * innerProgress) / 100;
 
                 return (
-                  <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+                  <View
+                    style={{
+                      width: size,
+                      height: size,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                    }}
+                  >
                     <Svg width={size} height={size}>
                       <G rotation="-90" origin={`${center}, ${center}`}>
-                        {/* Pista Exterior (Egresos / Base) */}
                         <Circle
                           cx={center}
                           cy={center}
                           r={outerR}
-                          stroke="rgba(255, 82, 82, 0.25)"
+                          stroke="rgba(255, 82, 82, 0.24)"
                           strokeWidth={11}
                           fill="transparent"
                         />
-                        {/* Progreso Exterior (Productividad Ingresos) */}
+                        {/* Halo luminoso exterior */}
+                        <Circle
+                          cx={center}
+                          cy={center}
+                          r={outerR}
+                          stroke={Colors.success}
+                          strokeOpacity={0.22}
+                          strokeWidth={17}
+                          strokeDasharray={`${outerCircumference} ${outerCircumference}`}
+                          strokeDashoffset={outerStrokeDashoffset}
+                          strokeLinecap="round"
+                          fill="transparent"
+                        />
                         <Circle
                           cx={center}
                           cy={center}
@@ -753,7 +801,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                           fill="transparent"
                         />
 
-                        {/* Pista Interior (Liquidación Cuadre) */}
                         <Circle
                           cx={center}
                           cy={center}
@@ -762,7 +809,18 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                           strokeWidth={8}
                           fill="transparent"
                         />
-                        {/* Progreso Interior (Saldados %) */}
+                        <Circle
+                          cx={center}
+                          cy={center}
+                          r={innerR}
+                          stroke={Colors.accentGold}
+                          strokeOpacity={0.22}
+                          strokeWidth={13}
+                          strokeDasharray={`${innerCircumference} ${innerCircumference}`}
+                          strokeDashoffset={innerStrokeDashoffset}
+                          strokeLinecap="round"
+                          fill="transparent"
+                        />
                         <Circle
                           cx={center}
                           cy={center}
@@ -785,7 +843,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
               })()}
             </View>
 
-            {/* Indicadores Laterales del Anillo */}
             <View style={styles.ringDetailsCol}>
               <View style={styles.ringDetailItem}>
                 <View style={styles.ringDetailHeader}>
@@ -818,10 +875,16 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
               <View style={styles.bestDayBox}>
                 <Ionicons name="trophy-outline" size={14} color={Colors.accentGold} />
                 <Text style={styles.bestDayText}>
-                  Mejor día: <Text style={{ color: Colors.textPrimary, fontWeight: '800' }}>{metrics.bestDay?.shortLabel}</Text> (
+                  Mejor día:{' '}
+                  <Text style={{ color: Colors.textPrimary, fontWeight: '800' }}>
+                    {metrics.bestDay?.shortLabel}
+                  </Text>{' '}
+                  (
                   {metrics.bestDay && metrics.bestDay.income - metrics.bestDay.expense >= 0
                     ? `+$${(metrics.bestDay.income - metrics.bestDay.expense).toFixed(2)}`
-                    : `-$${Math.abs((metrics.bestDay?.income || 0) - (metrics.bestDay?.expense || 0)).toFixed(2)}`}
+                    : `-$${Math.abs(
+                        (metrics.bestDay?.income || 0) - (metrics.bestDay?.expense || 0)
+                      ).toFixed(2)}`}
                   )
                 </Text>
               </View>
@@ -830,7 +893,6 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
         )}
       </Animated.View>
 
-      {/* Inspector Interactivo del Día Seleccionado (En modo Barras y Curva) */}
       {mode !== 'ring' && activeDay && (
         <View style={styles.dayInspector}>
           <View style={styles.dayInspectorLeft}>
@@ -851,8 +913,12 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                 {
                   backgroundColor:
                     activeDayNet >= 0
-                      ? 'rgba(0, 230, 118, 0.14)'
-                      : 'rgba(255, 82, 82, 0.14)',
+                      ? 'rgba(0, 230, 118, 0.16)'
+                      : 'rgba(255, 82, 82, 0.16)',
+                  borderColor:
+                    activeDayNet >= 0
+                      ? 'rgba(0, 230, 118, 0.4)'
+                      : 'rgba(255, 82, 82, 0.4)',
                 },
               ]}
             >
@@ -862,7 +928,10 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
                   { color: activeDayNet >= 0 ? Colors.success : Colors.danger },
                 ]}
               >
-                Neto: {activeDayNet >= 0 ? `+$${activeDayNet.toFixed(2)}` : `-$${Math.abs(activeDayNet).toFixed(2)}`}
+                Neto:{' '}
+                {activeDayNet >= 0
+                  ? `+$${activeDayNet.toFixed(2)}`
+                  : `-$${Math.abs(activeDayNet).toFixed(2)}`}
               </Text>
             </View>
           </View>
@@ -888,12 +957,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    borderRadius: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.16)',
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.5)',
   },
   scoreLabel: {
     fontSize: 11,
@@ -906,11 +977,13 @@ const styles = StyleSheet.create({
   },
   modeTabs: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(7, 10, 18, 0.65)',
-    borderRadius: 10,
-    padding: 3,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(4, 7, 15, 0.68)',
+    borderRadius: 12,
+    padding: 3.5,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.5)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   modeTab: {
     flexDirection: 'row',
@@ -918,7 +991,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 7,
+    borderRadius: 9,
   },
   modeTabActive: {
     backgroundColor: Colors.accentGold,
@@ -930,17 +1003,19 @@ const styles = StyleSheet.create({
   },
   modeTabTextActive: {
     color: Colors.bgDark,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   kpiStrip: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(7, 10, 18, 0.48)',
-    borderRadius: 12,
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
+    borderRadius: 14,
     paddingVertical: 9,
     paddingHorizontal: 8,
     marginBottom: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0, 0, 0, 0.5)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
   },
   kpiBox: {
     flex: 1,
@@ -964,7 +1039,7 @@ const styles = StyleSheet.create({
   },
   kpiAmount: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   kpiDivider: {
     width: 1,
@@ -1025,12 +1100,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255, 215, 0, 0.08)',
+    backgroundColor: 'rgba(255, 215, 0, 0.1)',
     paddingHorizontal: 9,
     paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.25)',
+    borderRadius: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 215, 0, 0.35)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0, 0, 0, 0.4)',
   },
   bestDayText: {
     fontSize: 10.5,
@@ -1041,13 +1118,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 215, 0, 0.07)',
-    borderRadius: 10,
+    backgroundColor: 'rgba(255, 215, 0, 0.08)',
+    borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 7,
     marginTop: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.2)',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 236, 130, 0.38)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0, 0, 0, 0.45)',
     flexWrap: 'wrap',
     gap: 6,
   },
@@ -1077,7 +1156,8 @@ const styles = StyleSheet.create({
   dayNetPill: {
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: 7,
+    borderWidth: 1,
   },
   dayNetPillText: {
     fontSize: 10.5,

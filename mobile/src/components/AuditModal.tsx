@@ -3,13 +3,15 @@ import {
   StyleSheet,
   Text,
   View,
-  Modal,
   ScrollView,
   TouchableOpacity,
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../theme/colors';
+import { GlassSheetModal } from './GlassSheetModal';
+import { ClayButton, ScalePressable } from './AnimatedWidgets';
 import { useFinancial } from '../context/FinancialContext';
 import { CreatorCodeModal } from './CreatorCodeModal';
 
@@ -62,71 +64,78 @@ export const AuditModal: React.FC<AuditModalProps> = ({ visible, onClose }) => {
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
-      <View style={styles.overlay}>
-        <View style={styles.modalContainer}>
-          <View style={styles.header}>
-            <View style={styles.titleRow}>
-              <Ionicons name="shield-checkmark" size={22} color={Colors.accentGold} />
-              <View>
-                <Text style={styles.title}>Bitácora de Auditoría BD</Text>
-                <Text style={styles.subtitle}>
-                  Registro inmutable de ediciones, saldos y eliminaciones
+    <>
+      <GlassSheetModal visible={visible} onClose={onClose} mode="sheet" maxHeight="88%">
+        <View style={styles.header}>
+          <View style={styles.titleRow}>
+            <View style={styles.headerMedallion}>
+              <Ionicons name="shield-checkmark" size={20} color={Colors.accentGold} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title}>Bitácora de Auditoría BD</Text>
+              <Text style={styles.subtitle}>
+                Registro inmutable de ediciones, saldos y eliminaciones
+              </Text>
+            </View>
+          </View>
+          <TouchableOpacity onPress={onClose}>
+            <Ionicons name="close" size={24} color={Colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.tabsRow}>
+          <TouchableOpacity
+            style={[styles.tabBtn, tab === 'logs' && styles.tabBtnActive]}
+            onPress={() => setTab('logs')}
+          >
+            <Ionicons
+              name="list-outline"
+              size={15}
+              color={tab === 'logs' ? Colors.bgDark : Colors.textSecondary}
+            />
+            <Text style={[styles.tabText, tab === 'logs' && styles.tabTextActive]}>
+              Historial ({auditData.logs.length})
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tabBtn, tab === 'deleted' && styles.tabBtnActive]}
+            onPress={() => setTab('deleted')}
+          >
+            <Ionicons
+              name="archive-outline"
+              size={15}
+              color={tab === 'deleted' ? Colors.bgDark : Colors.textSecondary}
+            />
+            <Text style={[styles.tabText, tab === 'deleted' && styles.tabTextActive]}>
+              Papelera Segura ({auditData.deletedTransactions.length})
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView style={styles.scrollArea} showsVerticalScrollIndicator={false}>
+          {tab === 'logs' ? (
+            auditData.logs.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <Ionicons name="shield-outline" size={40} color={Colors.textMuted} />
+                <Text style={styles.emptyTitle}>Sin eventos de auditoría aún</Text>
+                <Text style={styles.emptyDesc}>
+                  Cualquier modificación de saldo, edición o eliminación con el código de creador quedará fijada aquí con fecha y hora exacta.
                 </Text>
               </View>
-            </View>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={24} color={Colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.tabsRow}>
-            <TouchableOpacity
-              style={[styles.tabBtn, tab === 'logs' && styles.tabBtnActive]}
-              onPress={() => setTab('logs')}
-            >
-              <Ionicons
-                name="list-outline"
-                size={15}
-                color={tab === 'logs' ? Colors.bgDark : Colors.textSecondary}
-              />
-              <Text style={[styles.tabText, tab === 'logs' && styles.tabTextActive]}>
-                Historial ({auditData.logs.length})
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabBtn, tab === 'deleted' && styles.tabBtnActive]}
-              onPress={() => setTab('deleted')}
-            >
-              <Ionicons
-                name="archive-outline"
-                size={15}
-                color={tab === 'deleted' ? Colors.bgDark : Colors.textSecondary}
-              />
-              <Text style={[styles.tabText, tab === 'deleted' && styles.tabTextActive]}>
-                Papelera Segura ({auditData.deletedTransactions.length})
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView style={styles.scrollArea} showsVerticalScrollIndicator={false}>
-            {tab === 'logs' ? (
-              auditData.logs.length === 0 ? (
-                <View style={styles.emptyBox}>
-                  <Ionicons name="shield-outline" size={40} color={Colors.textMuted} />
-                  <Text style={styles.emptyTitle}>Sin eventos de auditoría aún</Text>
-                  <Text style={styles.emptyDesc}>
-                    Cualquier modificación de saldo, edición o eliminación con el código de creador quedará fijada aquí con fecha y hora exacta.
-                  </Text>
-                </View>
-              ) : (
-                auditData.logs.map((log) => {
-                  const meta = getActionMeta(log.action);
-                  return (
-                    <View key={log.id} style={[styles.logCard, { borderLeftColor: meta.color }]}>
+            ) : (
+              auditData.logs.map((log) => {
+                const meta = getActionMeta(log.action);
+                return (
+                  <LinearGradient
+                    key={log.id}
+                    colors={['rgba(27, 61, 129, 0.22)', 'rgba(6, 9, 17, 0.88)']}
+                    style={styles.logCard}
+                  >
+                    <View style={[styles.leftBar, { backgroundColor: meta.color }]} />
+                    <View style={{ flex: 1 }}>
                       <View style={styles.logTopRow}>
-                        <View style={[styles.badge, { backgroundColor: `${meta.color}20` }]}>
+                        <View style={[styles.badge, { backgroundColor: `${meta.color}22` }]}>
                           <Ionicons name={meta.icon as any} size={12} color={meta.color} />
                           <Text style={[styles.badgeText, { color: meta.color }]}>
                             {meta.label}
@@ -136,45 +145,55 @@ export const AuditModal: React.FC<AuditModalProps> = ({ visible, onClose }) => {
                       </View>
                       <Text style={styles.logDesc}>{log.description}</Text>
                     </View>
-                  );
-                })
-              )
-            ) : auditData.deletedTransactions.length === 0 ? (
-              <View style={styles.emptyBox}>
-                <Ionicons name="checkmark-done-circle-outline" size={40} color={Colors.success} />
-                <Text style={styles.emptyTitle}>Papelera vacía</Text>
-                <Text style={styles.emptyDesc}>
-                  Los movimientos eliminados se resguardan aquí en la base de datos para evitar pérdidas accidentales y pueden restaurarse en cualquier momento.
-                </Text>
-              </View>
-            ) : (
-              auditData.deletedTransactions.map((tx) => (
-                <View key={tx.id} style={styles.deletedCard}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.deletedTitle}>{tx.title}</Text>
-                    <Text style={styles.deletedMeta}>
-                      {tx.type === 'INCOME' ? 'Ingreso' : 'Egreso'} • {tx.currency}{' '}
-                      {tx.amountOriginal.toFixed(2)} (${tx.amountUSD.toFixed(2)} USD)
-                    </Text>
-                    <Text style={styles.deletedDate}>
-                      Cuenta: {tx.account?.name || 'N/A'} • Eliminado:{' '}
-                      {tx.deletedAt ? formatDate(tx.deletedAt) : 'N/A'}
-                    </Text>
-                  </View>
-
-                  <TouchableOpacity
-                    style={styles.restoreBtn}
-                    onPress={() => setRestoreTargetId(tx.id)}
-                  >
-                    <Ionicons name="refresh" size={15} color={Colors.bgDark} />
-                    <Text style={styles.restoreBtnText}>Restaurar</Text>
-                  </TouchableOpacity>
+                  </LinearGradient>
+                );
+              })
+            )
+          ) : auditData.deletedTransactions.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Ionicons name="checkmark-done-circle-outline" size={40} color={Colors.success} />
+              <Text style={styles.emptyTitle}>Papelera vacía</Text>
+              <Text style={styles.emptyDesc}>
+                Los movimientos eliminados se resguardan aquí en la base de datos para evitar pérdidas accidentales y pueden restaurarse en cualquier momento.
+              </Text>
+            </View>
+          ) : (
+            auditData.deletedTransactions.map((tx) => (
+              <LinearGradient
+                key={tx.id}
+                colors={['rgba(255, 82, 82, 0.14)', 'rgba(10, 15, 28, 0.9)']}
+                style={styles.deletedCard}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.deletedTitle}>{tx.title}</Text>
+                  <Text style={styles.deletedMeta}>
+                    {tx.type === 'INCOME' ? 'Ingreso' : 'Egreso'} • {tx.currency}{' '}
+                    {tx.amountOriginal.toFixed(2)} (${tx.amountUSD.toFixed(2)} USD)
+                  </Text>
+                  <Text style={styles.deletedDate}>
+                    Cuenta: {tx.account?.name || 'N/A'} • Eliminado:{' '}
+                    {tx.deletedAt ? formatDate(tx.deletedAt) : 'N/A'}
+                  </Text>
                 </View>
-              ))
-            )}
-          </ScrollView>
-        </View>
-      </View>
+
+                <ScalePressable
+                  scaleTo={0.92}
+                  haptic
+                  onPress={() => setRestoreTargetId(tx.id)}
+                >
+                  <ClayButton
+                    title="Restaurar"
+                    icon="refresh"
+                    variant="gold"
+                    compact
+                    onPress={() => setRestoreTargetId(tx.id)}
+                  />
+                </ScalePressable>
+              </LinearGradient>
+            ))
+          )}
+        </ScrollView>
+      </GlassSheetModal>
 
       <CreatorCodeModal
         visible={!!restoreTargetId}
@@ -190,25 +209,11 @@ export const AuditModal: React.FC<AuditModalProps> = ({ visible, onClose }) => {
           }
         }}
       />
-    </Modal>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.8)',
-    justifyContent: 'flex-end',
-  },
-  modalContainer: {
-    backgroundColor: '#0D1322',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1.5,
-    borderColor: Colors.borderGold,
-    maxHeight: '88%',
-    padding: 20,
-  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -221,9 +226,21 @@ const styles = StyleSheet.create({
     gap: 10,
     flex: 1,
   },
+  headerMedallion: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255, 215, 0, 0.14)',
+    borderTopWidth: 1,
+    borderTopColor: Colors.clayGoldTop,
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   title: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '900',
     color: Colors.accentGold,
   },
   subtitle: {
@@ -232,12 +249,14 @@ const styles = StyleSheet.create({
   },
   tabsRow: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(27, 61, 129, 0.18)',
-    borderRadius: 12,
+    backgroundColor: 'rgba(4, 7, 15, 0.68)',
+    borderRadius: 14,
     padding: 4,
     marginBottom: 14,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.55)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   tabBtn: {
     flex: 1,
@@ -245,8 +264,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingVertical: 9,
+    borderRadius: 10,
   },
   tabBtnActive: {
     backgroundColor: Colors.accentGold,
@@ -258,12 +277,14 @@ const styles = StyleSheet.create({
   },
   tabTextActive: {
     color: Colors.bgDark,
+    fontWeight: '900',
   },
   scrollArea: {
-    marginBottom: 10,
+    marginBottom: 8,
+    maxHeight: 460,
   },
   emptyBox: {
-    padding: 32,
+    padding: 30,
     alignItems: 'center',
   },
   emptyTitle: {
@@ -280,13 +301,19 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   logCard: {
-    backgroundColor: 'rgba(27, 61, 129, 0.14)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
-    borderLeftWidth: 4,
+    flexDirection: 'row',
+    borderRadius: 15,
+    borderTopWidth: 1,
+    borderTopColor: Colors.clayTopLight,
+    borderBottomWidth: 1.4,
+    borderBottomColor: Colors.clayBottomShadow,
     padding: 12,
     marginVertical: 5,
+    gap: 10,
+  },
+  leftBar: {
+    width: 4,
+    borderRadius: 2,
   },
   logTopRow: {
     flexDirection: 'row',
@@ -300,7 +327,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: 7,
   },
   badgeText: {
     fontSize: 10,
@@ -318,42 +345,29 @@ const styles = StyleSheet.create({
   deletedCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 82, 82, 0.08)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 82, 82, 0.25)',
+    borderRadius: 15,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 82, 82, 0.45)',
+    borderBottomWidth: 1.4,
+    borderBottomColor: 'rgba(0, 0, 0, 0.5)',
     padding: 12,
     marginVertical: 5,
     gap: 10,
   },
   deletedTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.textPrimary,
   },
   deletedMeta: {
     fontSize: 12,
     color: Colors.accentGold,
-    fontWeight: '600',
+    fontWeight: '700',
     marginTop: 2,
   },
   deletedDate: {
     fontSize: 10,
     color: Colors.textMuted,
     marginTop: 3,
-  },
-  restoreBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: Colors.accentGold,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 10,
-  },
-  restoreBtnText: {
-    color: Colors.bgDark,
-    fontSize: 11,
-    fontWeight: '800',
   },
 });

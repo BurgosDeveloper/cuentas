@@ -6,15 +6,22 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
-  Modal,
   TextInput,
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../../theme/colors';
+import { AmbientBackdrop } from '../../components/AmbientBackdrop';
 import { GlassCard } from '../../components/GlassCard';
+import { GlassSheetModal } from '../../components/GlassSheetModal';
 import { PortfolioDistributionChart } from '../../components/AnalyticsCharts';
-import { FadeInSlide } from '../../components/AnimatedWidgets';
+import {
+  MotionView,
+  ClayButton,
+  ScalePressable,
+  CountUpNumber,
+} from '../../components/AnimatedWidgets';
 import { TransferModal } from './TransferModal';
 import { AdjustBalanceModal } from './AdjustBalanceModal';
 import { AuditModal } from '../../components/AuditModal';
@@ -54,7 +61,12 @@ export const AccountsScreen: React.FC = () => {
         name: newAccName.trim(),
         currency: newAccCurrency,
         initialBalance: bal,
-        color: newAccCurrency === 'USD' ? '#00E676' : newAccCurrency === 'VES' ? '#448AFF' : '#FFD700',
+        color:
+          newAccCurrency === 'USD'
+            ? '#00E676'
+            : newAccCurrency === 'VES'
+            ? '#448AFF'
+            : '#FFD700',
         icon: 'wallet-outline',
       });
       setNewAccName('');
@@ -67,6 +79,8 @@ export const AccountsScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
+      <AmbientBackdrop variant="vault" />
+
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -78,50 +92,65 @@ export const AccountsScreen: React.FC = () => {
           />
         }
       >
-        <FadeInSlide delay={0} distance={12}>
+        <MotionView staggerIndex={0} from={{ opacity: 0, translateY: -12 }}>
           <View style={styles.headerRow}>
             <View>
               <Text style={styles.headerTitle}>BILLETERAS & BANCOS</Text>
               <Text style={styles.headerSubtitle}>Saldos Reales, Traspasos y Arqueo</Text>
             </View>
-            <TouchableOpacity
+            <ScalePressable
               style={styles.auditBtn}
               onPress={() => setAuditModalVisible(true)}
-              activeOpacity={0.8}
+              scaleTo={0.92}
+              haptic
             >
               <Ionicons name="shield-checkmark" size={16} color={Colors.accentGold} />
               <Text style={styles.auditBtnText}>Auditoría</Text>
-            </TouchableOpacity>
+            </ScalePressable>
           </View>
-        </FadeInSlide>
+        </MotionView>
 
-        {/* Resumen por Monedas */}
-        <FadeInSlide delay={60} distance={14}>
-          <GlassCard isGoldHighlighted>
+        {/* Resumen por Monedas con Glass-Clay & CountUp */}
+        <MotionView staggerIndex={1}>
+          <GlassCard isGoldHighlighted useBlur shimmer>
             <Text style={styles.summaryLabel}>Total Consolidado en Custodia</Text>
             <View style={styles.currencySummaryRow}>
-              <View style={styles.currencySummaryItem}>
-                <Text style={[styles.currencyAmount, { color: Colors.usd }]}>
-                  ${(stats?.wallets?.totalUSD || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 })}
-                </Text>
+              <View style={styles.currencySummaryWell}>
+                <CountUpNumber
+                  value={stats?.wallets?.totalUSD || 0}
+                  prefix="$"
+                  decimals={2}
+                  locale
+                  style={[styles.currencyAmount, { color: Colors.usd }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                />
                 <Text style={styles.currencyTag}>USD Dólares</Text>
               </View>
 
-              <View style={styles.divider} />
-
-              <View style={styles.currencySummaryItem}>
-                <Text style={[styles.currencyAmount, { color: Colors.ves }]}>
-                  Bs {(stats?.wallets?.totalVES || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 })}
-                </Text>
+              <View style={styles.currencySummaryWell}>
+                <CountUpNumber
+                  value={stats?.wallets?.totalVES || 0}
+                  prefix="Bs "
+                  decimals={2}
+                  locale
+                  style={[styles.currencyAmount, { color: Colors.ves }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                />
                 <Text style={styles.currencyTag}>VES Bolívares</Text>
               </View>
 
-              <View style={styles.divider} />
-
-              <View style={styles.currencySummaryItem}>
-                <Text style={[styles.currencyAmount, { color: Colors.cop }]}>
-                  ${(stats?.wallets?.totalCOP || 0).toLocaleString('es-ES', { minimumFractionDigits: 0 })}
-                </Text>
+              <View style={styles.currencySummaryWell}>
+                <CountUpNumber
+                  value={stats?.wallets?.totalCOP || 0}
+                  prefix="$"
+                  decimals={0}
+                  locale
+                  style={[styles.currencyAmount, { color: Colors.cop }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                />
                 <Text style={styles.currencyTag}>COP Pesos</Text>
               </View>
             </View>
@@ -130,154 +159,190 @@ export const AccountsScreen: React.FC = () => {
           <GlassCard>
             <PortfolioDistributionChart accounts={accounts} />
           </GlassCard>
-        </FadeInSlide>
+        </MotionView>
 
-        {/* Botón Acción Rápida: Traspaso */}
-        <FadeInSlide delay={120} distance={16}>
-          <TouchableOpacity
-            style={styles.transferActionBtn}
+        {/* Botón 3D Claymorphic: Traspaso */}
+        <MotionView staggerIndex={2} style={{ marginVertical: 10 }}>
+          <ClayButton
+            title="Realizar Traspaso / Cambio de Divisa"
+            icon="swap-horizontal"
+            variant="gold"
+            shimmer
             onPress={() => setTransferModalVisible(true)}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="swap-horizontal" size={20} color={Colors.bgDark} />
-            <Text style={styles.transferActionText}>Realizar Traspaso / Cambio de Divisa</Text>
-          </TouchableOpacity>
-        </FadeInSlide>
+          />
+        </MotionView>
 
         {/* Lista Detallada de Cuentas */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Cuentas Activas ({accounts.length})</Text>
-          <TouchableOpacity
-            style={styles.addAccBtn}
-            onPress={() => setNewAccModalVisible(true)}
-          >
-            <Ionicons name="add-circle-outline" size={15} color={Colors.accentGold} />
-            <Text style={styles.addAccBtnText}>Nueva Cuenta</Text>
-          </TouchableOpacity>
-        </View>
+        <MotionView staggerIndex={3}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Cuentas Activas ({accounts.length})</Text>
+            <ScalePressable
+              style={styles.addAccBtn}
+              onPress={() => setNewAccModalVisible(true)}
+              scaleTo={0.94}
+              haptic
+            >
+              <Ionicons name="add-circle-outline" size={15} color={Colors.accentGold} />
+              <Text style={styles.addAccBtnText}>Nueva Cuenta</Text>
+            </ScalePressable>
+          </View>
 
-        {accounts.map((acc) => (
-          <GlassCard key={acc.id} style={styles.accountCard}>
-            <View style={styles.accountCardRow}>
-              <View style={[styles.accIconBox, { backgroundColor: `${acc.color || Colors.primary}25` }]}>
-                <Ionicons
-                  name={(acc.icon as any) || 'wallet-outline'}
-                  size={24}
-                  color={acc.color || Colors.primary}
-                />
-              </View>
-              <View style={styles.accInfo}>
-                <Text style={styles.accName}>{acc.name}</Text>
-                <Text style={styles.accCurrency}>Moneda Base: {acc.currency}</Text>
-              </View>
-              <View style={styles.accBalanceWrapper}>
-                <Text style={styles.accBalance}>
-                  {acc.currency === 'USD' ? '$' : acc.currency === 'VES' ? 'Bs' : 'COP $'}{' '}
-                  {acc.balance.toLocaleString('es-ES', { minimumFractionDigits: 2 })}
-                </Text>
-              </View>
-            </View>
+          {accounts.map((acc) => {
+            const accColor = acc.color || Colors.primary;
+            return (
+              <GlassCard key={acc.id} style={styles.accountCard}>
+                <View style={styles.accountCardRow}>
+                  <LinearGradient
+                    colors={[`${accColor}40`, `${accColor}15`]}
+                    style={[
+                      styles.accIconBox,
+                      {
+                        borderTopColor: `${accColor}AA`,
+                        borderBottomColor: 'rgba(0,0,0,0.5)',
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={(acc.icon as any) || 'wallet-outline'}
+                      size={23}
+                      color={accColor}
+                    />
+                  </LinearGradient>
 
-            <View style={styles.cardFooter}>
-              {accounts.length > 1 && (
-                <TouchableOpacity
-                  style={styles.deleteAccBtn}
-                  onPress={() => setDeletingAcc(acc)}
-                >
-                  <Ionicons name="trash-outline" size={14} color={Colors.danger} />
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                style={styles.adjustBalanceBtn}
-                onPress={() => setSelectedAccountForAdjust(acc)}
-                activeOpacity={0.75}
-              >
-                <Ionicons name="key-outline" size={14} color={Colors.accentGold} />
-                <Text style={styles.adjustBalanceText}>
-                  Modificar Saldo Base / Poner en 0.00
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </GlassCard>
-        ))}
-
-        {/* Historial de Traspasos entre Bancos */}
-        <View style={[styles.sectionHeader, { marginTop: 22 }]}>
-          <Text style={styles.sectionTitle}>Historial de Traspasos entre Cuentas</Text>
-          <Text style={styles.sectionHint}>{transfers.length} registros</Text>
-        </View>
-
-        {transfers.length === 0 ? (
-          <GlassCard>
-            <Text style={styles.emptyTransferText}>
-              No se han registrado traspasos entre cuentas aún.
-            </Text>
-          </GlassCard>
-        ) : (
-          transfers.map((trf) => (
-            <GlassCard key={trf.id} style={styles.transferHistoryCard}>
-              <View style={styles.transferHistoryTop}>
-                <View style={{ flex: 1 }}>
-                  <View style={styles.transferFlowRow}>
-                    <Text style={styles.transferAccName}>
-                      {trf.fromAccount?.name || 'Origen'}
-                    </Text>
-                    <Ionicons name="arrow-forward" size={14} color={Colors.accentGold} />
-                    <Text style={styles.transferAccName}>
-                      {trf.toAccount?.name || 'Destino'}
-                    </Text>
+                  <View style={styles.accInfo}>
+                    <Text style={styles.accName}>{acc.name}</Text>
+                    <View style={styles.accBadgeRow}>
+                      <View style={[styles.currBadge, { borderColor: `${accColor}55` }]}>
+                        <Text style={[styles.currBadgeText, { color: accColor }]}>
+                          {acc.currency}
+                        </Text>
+                      </View>
+                      <Text style={styles.accCurrency}>Cuenta Activa</Text>
+                    </View>
                   </View>
-                  <Text style={styles.transferAmountsText}>
-                    Sale: -{trf.amountFrom.toFixed(2)} {trf.fromAccount?.currency || ''} ➔ Entra: +
-                    {trf.amountTo.toFixed(2)} {trf.toAccount?.currency || ''}
-                    {trf.exchangeRate && trf.exchangeRate !== 1
-                      ? ` (Tasa: ${trf.exchangeRate})`
-                      : ''}
-                  </Text>
-                  {trf.note ? <Text style={styles.transferNote}>{trf.note}</Text> : null}
-                  <Text style={styles.transferDate}>
-                    {new Date(trf.date).toLocaleString('es-VE', {
-                      day: '2-digit',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </Text>
+
+                  <View style={styles.accBalanceWrapper}>
+                    <CountUpNumber
+                      value={acc.balance}
+                      prefix={
+                        acc.currency === 'USD'
+                          ? '$ '
+                          : acc.currency === 'VES'
+                          ? 'Bs '
+                          : 'COP $ '
+                      }
+                      decimals={2}
+                      locale
+                      style={styles.accBalance}
+                    />
+                  </View>
                 </View>
 
-                <TouchableOpacity
-                  style={styles.revertTransferBtn}
-                  onPress={() => setDeletingTransfer(trf)}
-                >
-                  <Ionicons name="arrow-undo-outline" size={15} color={Colors.danger} />
-                  <Text style={styles.revertTransferText}>Revertir</Text>
-                </TouchableOpacity>
-              </View>
+                <View style={styles.cardFooter}>
+                  {accounts.length > 1 && (
+                    <ScalePressable
+                      style={styles.deleteAccBtn}
+                      onPress={() => setDeletingAcc(acc)}
+                      scaleTo={0.9}
+                      haptic
+                    >
+                      <Ionicons name="trash-outline" size={15} color={Colors.danger} />
+                    </ScalePressable>
+                  )}
+                  <ScalePressable
+                    style={styles.adjustBalanceBtn}
+                    onPress={() => setSelectedAccountForAdjust(acc)}
+                    scaleTo={0.95}
+                    haptic
+                  >
+                    <Ionicons name="key-outline" size={14} color={Colors.accentGold} />
+                    <Text style={styles.adjustBalanceText}>
+                      Modificar Saldo Base / Poner en 0.00
+                    </Text>
+                  </ScalePressable>
+                </View>
+              </GlassCard>
+            );
+          })}
+        </MotionView>
+
+        {/* Historial de Traspasos entre Bancos */}
+        <MotionView staggerIndex={4}>
+          <View style={[styles.sectionHeader, { marginTop: 22 }]}>
+            <Text style={styles.sectionTitle}>Historial de Traspasos entre Cuentas</Text>
+            <Text style={styles.sectionHint}>{transfers.length} registros</Text>
+          </View>
+
+          {transfers.length === 0 ? (
+            <GlassCard>
+              <Text style={styles.emptyTransferText}>
+                No se han registrado traspasos entre cuentas aún.
+              </Text>
             </GlassCard>
-          ))
-        )}
+          ) : (
+            transfers.map((trf) => (
+              <GlassCard key={trf.id} style={styles.transferHistoryCard}>
+                <View style={styles.transferHistoryTop}>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.transferFlowRow}>
+                      <Text style={styles.transferAccName}>
+                        {trf.fromAccount?.name || 'Origen'}
+                      </Text>
+                      <Ionicons name="arrow-forward" size={14} color={Colors.accentGold} />
+                      <Text style={styles.transferAccName}>
+                        {trf.toAccount?.name || 'Destino'}
+                      </Text>
+                    </View>
+                    <Text style={styles.transferAmountsText}>
+                      Sale: -{trf.amountFrom.toFixed(2)} {trf.fromAccount?.currency || ''} ➔ Entra: +
+                      {trf.amountTo.toFixed(2)} {trf.toAccount?.currency || ''}
+                      {trf.exchangeRate && trf.exchangeRate !== 1
+                        ? ` (Tasa: ${trf.exchangeRate})`
+                        : ''}
+                    </Text>
+                    {trf.note ? <Text style={styles.transferNote}>{trf.note}</Text> : null}
+                    <Text style={styles.transferDate}>
+                      {new Date(trf.date).toLocaleString('es-VE', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </Text>
+                  </View>
+
+                  <ScalePressable
+                    style={styles.revertTransferBtn}
+                    onPress={() => setDeletingTransfer(trf)}
+                    scaleTo={0.92}
+                    haptic
+                  >
+                    <Ionicons name="arrow-undo-outline" size={15} color={Colors.danger} />
+                    <Text style={styles.revertTransferText}>Revertir</Text>
+                  </ScalePressable>
+                </View>
+              </GlassCard>
+            ))
+          )}
+        </MotionView>
       </ScrollView>
 
-      {/* Modal Traspaso */}
       <TransferModal
         visible={transferModalVisible}
         onClose={() => setTransferModalVisible(false)}
       />
 
-      {/* Modal Ajustar Saldo Base con Código Único */}
       <AdjustBalanceModal
         visible={!!selectedAccountForAdjust}
         account={selectedAccountForAdjust}
         onClose={() => setSelectedAccountForAdjust(null)}
       />
 
-      {/* Modal Bitácora de Auditoría */}
       <AuditModal
         visible={auditModalVisible}
         onClose={() => setAuditModalVisible(false)}
       />
 
-      {/* Modal Revertir Traspaso con Código Único */}
       <CreatorCodeModal
         visible={!!deletingTransfer}
         title="Revertir Traspaso Bancario"
@@ -300,7 +365,6 @@ export const AccountsScreen: React.FC = () => {
         }}
       />
 
-      {/* Modal Eliminar Cuenta con Código Único */}
       <CreatorCodeModal
         visible={!!deletingAcc}
         title="Eliminar Cuenta / Billetera"
@@ -319,66 +383,67 @@ export const AccountsScreen: React.FC = () => {
         }}
       />
 
-      {/* Modal Crear Nueva Cuenta */}
-      <Modal visible={newAccModalVisible} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.newAccModal}>
-            <View style={styles.newAccHeader}>
-              <Text style={styles.newAccTitle}>Nueva Cuenta / Banco</Text>
-              <TouchableOpacity onPress={() => setNewAccModalVisible(false)}>
-                <Ionicons name="close" size={24} color={Colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            <Text style={styles.inputLabel}>Nombre del Banco o Billetera</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Ej. Zelle, Binance USDT, Banesco BS..."
-              placeholderTextColor={Colors.textMuted}
-              value={newAccName}
-              onChangeText={setNewAccName}
-            />
-
-            <Text style={styles.inputLabel}>Moneda de la Cuenta</Text>
-            <View style={styles.currSelectorRow}>
-              {(['USD', 'VES', 'COP'] as const).map((c) => (
-                <TouchableOpacity
-                  key={c}
-                  style={[
-                    styles.currOption,
-                    newAccCurrency === c && styles.currOptionActive,
-                  ]}
-                  onPress={() => setNewAccCurrency(c)}
-                >
-                  <Text
-                    style={[
-                      styles.currOptionText,
-                      newAccCurrency === c && { color: Colors.bgDark, fontWeight: '800' },
-                    ]}
-                  >
-                    {c}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Text style={styles.inputLabel}>Saldo Inicial ({newAccCurrency})</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="0.00"
-              placeholderTextColor={Colors.textMuted}
-              keyboardType="decimal-pad"
-              value={newAccBalance}
-              onChangeText={setNewAccBalance}
-            />
-
-            <TouchableOpacity style={styles.saveNewAccBtn} onPress={handleCreateAccount}>
-              <Text style={styles.saveNewAccText}>Crear Cuenta</Text>
-              <Ionicons name="checkmark-circle" size={18} color={Colors.bgDark} />
-            </TouchableOpacity>
-          </View>
+      {/* Modal Crear Nueva Cuenta en GlassSheetModal */}
+      <GlassSheetModal
+        visible={newAccModalVisible}
+        onClose={() => setNewAccModalVisible(false)}
+        mode="sheet"
+      >
+        <View style={styles.newAccHeader}>
+          <Text style={styles.newAccTitle}>Nueva Cuenta / Banco</Text>
+          <TouchableOpacity onPress={() => setNewAccModalVisible(false)}>
+            <Ionicons name="close" size={24} color={Colors.textSecondary} />
+          </TouchableOpacity>
         </View>
-      </Modal>
+
+        <Text style={styles.inputLabel}>Nombre del Banco o Billetera</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Ej. Zelle, Binance USDT, Banesco BS..."
+          placeholderTextColor={Colors.textMuted}
+          value={newAccName}
+          onChangeText={setNewAccName}
+        />
+
+        <Text style={styles.inputLabel}>Moneda de la Cuenta</Text>
+        <View style={styles.currSelectorRow}>
+          {(['USD', 'VES', 'COP'] as const).map((c) => (
+            <TouchableOpacity
+              key={c}
+              style={[styles.currOption, newAccCurrency === c && styles.currOptionActive]}
+              onPress={() => setNewAccCurrency(c)}
+            >
+              <Text
+                style={[
+                  styles.currOptionText,
+                  newAccCurrency === c && { color: Colors.bgDark, fontWeight: '900' },
+                ]}
+              >
+                {c}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={styles.inputLabel}>Saldo Inicial ({newAccCurrency})</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="0.00"
+          placeholderTextColor={Colors.textMuted}
+          keyboardType="decimal-pad"
+          value={newAccBalance}
+          onChangeText={(v) => setNewAccBalance(v.replace(/,/g, '.'))}
+        />
+
+        <ClayButton
+          title="Crear Cuenta"
+          iconRight="checkmark-circle"
+          variant="gold"
+          shimmer
+          onPress={handleCreateAccount}
+          style={{ marginTop: 16, marginBottom: 6 }}
+        />
+      </GlassSheetModal>
     </View>
   );
 };
@@ -390,14 +455,14 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 16,
-    paddingTop: 50,
-    paddingBottom: 40,
+    paddingTop: 48,
+    paddingBottom: 110,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   headerTitle: {
     fontSize: 22,
@@ -414,12 +479,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(255, 215, 0, 0.14)',
+    backgroundColor: 'rgba(255, 215, 0, 0.16)',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGold,
+    borderRadius: 13,
+    borderTopWidth: 1.2,
+    borderTopColor: Colors.clayGoldTop,
+    borderBottomWidth: 1.4,
+    borderBottomColor: 'rgba(0, 0, 0, 0.5)',
   },
   auditBtnText: {
     color: Colors.accentGold,
@@ -427,50 +494,39 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   summaryLabel: {
-    fontSize: 12,
+    fontSize: 11.5,
     color: Colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,
     textAlign: 'center',
     marginBottom: 10,
+    fontWeight: '700',
   },
   currencySummaryRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
+    gap: 8,
   },
-  currencySummaryItem: {
+  currencySummaryWell: {
     alignItems: 'center',
     flex: 1,
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.55)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.08)',
   },
   currencyAmount: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '900',
   },
   currencyTag: {
     fontSize: 10,
     color: Colors.textSecondary,
     marginTop: 3,
-  },
-  divider: {
-    width: 1,
-    height: 30,
-    backgroundColor: Colors.borderGlass,
-  },
-  transferActionBtn: {
-    flexDirection: 'row',
-    backgroundColor: Colors.accentGold,
-    borderRadius: 14,
-    height: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    marginVertical: 14,
-  },
-  transferActionText: {
-    color: Colors.bgDark,
-    fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -481,7 +537,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.textPrimary,
   },
   sectionHint: {
@@ -492,16 +548,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255, 215, 0, 0.14)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.3)',
+    backgroundColor: 'rgba(255, 215, 0, 0.16)',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderTopWidth: 1,
+    borderTopColor: Colors.clayGoldTop,
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.45)',
   },
   addAccBtnText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.accentGold,
   },
   accountCard: {
@@ -513,9 +571,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   accIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    borderTopWidth: 1.2,
+    borderBottomWidth: 1.4,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -525,20 +585,36 @@ const styles = StyleSheet.create({
   },
   accName: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.textPrimary,
+  },
+  accBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 3,
+  },
+  currBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
+    borderWidth: 1,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+  currBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '800',
   },
   accCurrency: {
     fontSize: 11,
     color: Colors.textSecondary,
-    marginTop: 2,
   },
   accBalanceWrapper: {
     alignItems: 'flex-end',
   },
   accBalance: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '900',
     color: Colors.textPrimary,
   },
   cardFooter: {
@@ -552,24 +628,30 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   deleteAccBtn: {
-    padding: 7,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 82, 82, 0.1)',
+    padding: 8,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 82, 82, 0.14)',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 82, 82, 0.35)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0,0,0,0.45)',
   },
   adjustBalanceBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255, 215, 0, 0.12)',
+    backgroundColor: 'rgba(255, 215, 0, 0.14)',
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.3)',
+    paddingVertical: 8,
+    borderRadius: 11,
+    borderTopWidth: 1,
+    borderTopColor: Colors.clayGoldTop,
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.5)',
   },
   adjustBalanceText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.accentGold,
   },
   emptyTransferText: {
@@ -579,8 +661,8 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   transferHistoryCard: {
-    marginVertical: 4,
-    padding: 12,
+    marginVertical: 5,
+    padding: 13,
   },
   transferHistoryTop: {
     flexDirection: 'row',
@@ -594,14 +676,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   transferAccName: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '800',
     color: Colors.textPrimary,
   },
   transferAmountsText: {
     fontSize: 12,
     color: Colors.accentGold,
-    fontWeight: '600',
+    fontWeight: '700',
     marginTop: 3,
   },
   transferNote: {
@@ -619,30 +701,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255, 82, 82, 0.12)',
+    backgroundColor: 'rgba(255, 82, 82, 0.14)',
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 82, 82, 0.3)',
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 82, 82, 0.35)',
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.45)',
   },
   revertTransferText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.danger,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.78)',
-    justifyContent: 'flex-end',
-  },
-  newAccModal: {
-    backgroundColor: '#0D1322',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1.2,
-    borderColor: Colors.borderGold,
-    padding: 20,
   },
   newAccHeader: {
     flexDirection: 'row',
@@ -652,7 +723,7 @@ const styles = StyleSheet.create({
   },
   newAccTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '900',
     color: Colors.accentGold,
   },
   inputLabel: {
@@ -663,13 +734,15 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   input: {
-    backgroundColor: 'rgba(7, 10, 18, 0.7)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(4, 7, 15, 0.72)',
+    borderRadius: 14,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(0, 0, 0, 0.6)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.12)',
     color: Colors.textPrimary,
     paddingHorizontal: 12,
-    height: 46,
+    height: 48,
     fontSize: 14,
   },
   currSelectorRow: {
@@ -679,10 +752,11 @@ const styles = StyleSheet.create({
   },
   currOption: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: 11,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(4, 7, 15, 0.5)',
     alignItems: 'center',
   },
   currOptionActive: {
@@ -693,21 +767,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: Colors.textSecondary,
-  },
-  saveNewAccBtn: {
-    flexDirection: 'row',
-    backgroundColor: Colors.accentGold,
-    borderRadius: 14,
-    height: 50,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 16,
-    marginBottom: 10,
-  },
-  saveNewAccText: {
-    color: Colors.bgDark,
-    fontSize: 15,
-    fontWeight: '800',
   },
 });

@@ -1,17 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Modal,
   StyleSheet,
   Text,
   View,
   TextInput,
   TouchableOpacity,
-  ActivityIndicator,
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../theme/colors';
-import { GlassCard } from './GlassCard';
+import { GlassSheetModal } from './GlassSheetModal';
+import { ClayButton } from './AnimatedWidgets';
 import { getServerUrl, setServerUrl, DEFAULT_API_URL } from '../api/config';
 
 interface ServerConfigModalProps {
@@ -61,7 +60,7 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
       if (res.ok && json.status === 'ok') {
         setTestResult({
           success: true,
-          msg: `Conexión exitosa con el servidor (${json.service || 'Cuentas API'})`,
+          msg: `Conexión exitosa con el servidor (${json.app || 'Cuentas API'})`,
         });
       } else {
         setTestResult({
@@ -101,101 +100,90 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <GlassCard style={styles.modalCard}>
-          <View style={styles.modalHeader}>
-            <View style={styles.titleRow}>
-              <Ionicons name="server-outline" size={20} color={Colors.accentGold} />
-              <Text style={styles.modalTitle}>Configuración de Servidor</Text>
-            </View>
-            <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="close" size={22} color={Colors.textMuted} />
-            </TouchableOpacity>
+    <GlassSheetModal visible={visible} onClose={onClose} mode="dialog">
+      <View style={styles.modalHeader}>
+        <View style={styles.titleRow}>
+          <View style={styles.iconMedallion}>
+            <Ionicons name="server-outline" size={19} color={Colors.accentGold} />
           </View>
-
-          <Text style={styles.description}>
-            Dirección del backend desplegado en Railway o servidor local:
-          </Text>
-
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={styles.input}
-              value={url}
-              onChangeText={setUrl}
-              placeholder="https://..."
-              placeholderTextColor={Colors.textMuted}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
-
-          {testResult && (
-            <View
-              style={[
-                styles.resultBadge,
-                testResult.success ? styles.resultSuccess : styles.resultError,
-              ]}
-            >
-              <Ionicons
-                name={testResult.success ? 'checkmark-circle' : 'alert-circle'}
-                size={16}
-                color={testResult.success ? '#10B981' : Colors.danger}
-              />
-              <Text
-                style={[
-                  styles.resultText,
-                  { color: testResult.success ? '#10B981' : Colors.danger },
-                ]}
-              >
-                {testResult.msg}
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.buttonRow}>
-            <TouchableOpacity
-              style={styles.testBtn}
-              onPress={handleTestConnection}
-              disabled={isTesting}
-            >
-              {isTesting ? (
-                <ActivityIndicator size="small" color={Colors.accentGold} />
-              ) : (
-                <>
-                  <Ionicons name="pulse-outline" size={16} color={Colors.accentGold} />
-                  <Text style={styles.testBtnText}>Probar</Text>
-                </>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-              <Ionicons name="save-outline" size={16} color={Colors.bgDark} />
-              <Text style={styles.saveBtnText}>Guardar</Text>
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity style={styles.resetBtn} onPress={handleReset}>
-            <Ionicons name="refresh-outline" size={14} color={Colors.textMuted} />
-            <Text style={styles.resetBtnText}>Restablecer a Railway Oficial</Text>
-          </TouchableOpacity>
-        </GlassCard>
+          <Text style={styles.modalTitle}>Configuración de Servidor</Text>
+        </View>
+        <TouchableOpacity
+          onPress={onClose}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Ionicons name="close" size={22} color={Colors.textMuted} />
+        </TouchableOpacity>
       </View>
-    </Modal>
+
+      <Text style={styles.description}>
+        Dirección del backend desplegado en Railway o servidor local:
+      </Text>
+
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={styles.input}
+          value={url}
+          onChangeText={setUrl}
+          placeholder="https://..."
+          placeholderTextColor={Colors.textMuted}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+      </View>
+
+      {testResult && (
+        <View
+          style={[
+            styles.resultBadge,
+            testResult.success ? styles.resultSuccess : styles.resultError,
+          ]}
+        >
+          <Ionicons
+            name={testResult.success ? 'checkmark-circle' : 'alert-circle'}
+            size={16}
+            color={testResult.success ? '#10B981' : Colors.danger}
+          />
+          <Text
+            style={[
+              styles.resultText,
+              { color: testResult.success ? '#10B981' : Colors.danger },
+            ]}
+          >
+            {testResult.msg}
+          </Text>
+        </View>
+      )}
+
+      <View style={styles.buttonRow}>
+        <ClayButton
+          title="Probar"
+          icon="pulse-outline"
+          variant="glass"
+          compact
+          loading={isTesting}
+          onPress={handleTestConnection}
+          style={{ flex: 1 }}
+        />
+        <ClayButton
+          title="Guardar"
+          icon="save-outline"
+          variant="gold"
+          compact
+          onPress={handleSave}
+          style={{ flex: 1 }}
+        />
+      </View>
+
+      <TouchableOpacity style={styles.resetBtn} onPress={handleReset}>
+        <Ionicons name="refresh-outline" size={14} color={Colors.textMuted} />
+        <Text style={styles.resetBtnText}>Restablecer a Railway Oficial</Text>
+      </TouchableOpacity>
+    </GlassSheetModal>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    padding: 20,
-    borderRadius: 16,
-  },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -205,11 +193,23 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+  },
+  iconMedallion: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 215, 0, 0.14)',
+    borderTopWidth: 1,
+    borderTopColor: Colors.clayGoldTop,
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   modalTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 16.5,
+    fontWeight: '800',
     color: Colors.accentGold,
   },
   description: {
@@ -219,15 +219,17 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   inputContainer: {
-    backgroundColor: 'rgba(7, 10, 18, 0.8)',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(4, 7, 15, 0.78)',
+    borderRadius: 13,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(0,0,0,0.55)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.12)',
     paddingHorizontal: 12,
     marginBottom: 12,
   },
   input: {
-    height: 44,
+    height: 46,
     color: Colors.textPrimary,
     fontSize: 13,
   },
@@ -235,61 +237,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    padding: 8,
-    borderRadius: 8,
+    padding: 9,
+    borderRadius: 10,
     marginBottom: 12,
   },
   resultSuccess: {
     backgroundColor: 'rgba(16, 185, 129, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: 'rgba(16, 185, 129, 0.35)',
   },
   resultError: {
     backgroundColor: 'rgba(239, 68, 68, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
+    borderColor: 'rgba(239, 68, 68, 0.35)',
   },
   resultText: {
     fontSize: 11,
     flex: 1,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   buttonRow: {
     flexDirection: 'row',
     gap: 10,
     marginTop: 4,
-  },
-  testBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 42,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.accentGold,
-    backgroundColor: 'rgba(255, 215, 0, 0.08)',
-  },
-  testBtnText: {
-    color: Colors.accentGold,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  saveBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 42,
-    borderRadius: 10,
-    backgroundColor: Colors.accentGold,
-  },
-  saveBtnText: {
-    color: Colors.bgDark,
-    fontSize: 13,
-    fontWeight: '800',
   },
   resetBtn: {
     flexDirection: 'row',

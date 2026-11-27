@@ -2,9 +2,10 @@ import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../theme/colors';
-import { ScalePressable } from './AnimatedWidgets';
+import { ScalePressable, CountUpNumber } from './AnimatedWidgets';
 
 interface AccountCardProps {
   name: string;
@@ -46,17 +47,49 @@ export const AccountCard: React.FC<AccountCardProps> = ({
     <ScalePressable
       style={styles.cardOuter}
       onPress={handlePress}
-      scaleTo={0.96}
+      scaleTo={0.95}
+      haptic
     >
       <LinearGradient
-        colors={[`${color}26`, 'rgba(10, 15, 28, 0.85)']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.card, { borderColor: `${color}88` }]}
+        colors={['rgba(22, 34, 66, 0.85)', 'rgba(7, 10, 18, 0.95)']}
+        start={{ x: 0.1, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
+        style={styles.card}
       >
+        {/* Resplandor Radial de Esquina según color de cuenta */}
+        <View style={styles.cornerGlow} pointerEvents="none">
+          <Svg width={110} height={110}>
+            <Defs>
+              <RadialGradient id="accCornerGlow" cx="80%" cy="20%" r="65%">
+                <Stop offset="0%" stopColor={color} stopOpacity="0.32" />
+                <Stop offset="100%" stopColor={color} stopOpacity="0" />
+              </RadialGradient>
+            </Defs>
+            <Circle cx="88" cy="22" r="70" fill="url(#accCornerGlow)" />
+          </Svg>
+        </View>
+
+        {/* Línea especular superior */}
+        <LinearGradient
+          colors={['transparent', `${color}AA`, 'transparent']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.topSheen}
+          pointerEvents="none"
+        />
+
         <View style={styles.topRow}>
-          <View style={[styles.iconWrapper, { backgroundColor: `${color}28` }]}>
-            <Ionicons name={(icon as any) || 'wallet-outline'} size={17} color={color} />
+          <View
+            style={[
+              styles.iconWrapper,
+              {
+                backgroundColor: `${color}2A`,
+                borderTopColor: `${color}88`,
+                borderBottomColor: 'rgba(0,0,0,0.5)',
+              },
+            ]}
+          >
+            <Ionicons name={(icon as any) || 'wallet-outline'} size={16} color={color} />
           </View>
           <Text style={styles.name} numberOfLines={1}>
             {name}
@@ -67,23 +100,25 @@ export const AccountCard: React.FC<AccountCardProps> = ({
               onPress={handlePress}
               activeOpacity={0.7}
             >
-              <Ionicons name="options-outline" size={15} color={Colors.accentGold} />
+              <Ionicons name="options-outline" size={14} color={Colors.accentGold} />
             </TouchableOpacity>
           )}
         </View>
 
         <View style={styles.balanceWrapper}>
           <Text style={styles.symbol}>{getCurrencySymbol()} </Text>
-          <Text style={styles.balance} numberOfLines={1} adjustsFontSizeToFit>
-            {balance.toLocaleString('es-ES', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
-          </Text>
+          <CountUpNumber
+            value={balance}
+            decimals={2}
+            locale
+            style={styles.balance}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          />
         </View>
 
         <View style={styles.footerRow}>
-          <View style={[styles.currPill, { borderColor: `${color}55` }]}>
+          <View style={[styles.currPill, { borderColor: `${color}66` }]}>
             <Text style={[styles.currPillText, { color }]}>{currency}</Text>
           </View>
           <Text style={styles.tapHint}>Ajustar</Text>
@@ -97,11 +132,37 @@ const styles = StyleSheet.create({
   cardOuter: {
     width: '48.2%',
     marginVertical: 5,
+    borderRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 12,
+    elevation: 8,
   },
   card: {
-    borderRadius: 16,
-    borderWidth: 1.2,
+    borderRadius: 20,
+    borderTopWidth: 1.4,
+    borderTopColor: Colors.clayTopLight,
+    borderLeftWidth: 1.2,
+    borderLeftColor: Colors.clayLeftLight,
+    borderBottomWidth: 1.8,
+    borderBottomColor: Colors.clayBottomShadow,
+    borderRightWidth: 1.2,
+    borderRightColor: Colors.clayRightShadow,
     padding: 13,
+    overflow: 'hidden',
+  },
+  cornerGlow: {
+    position: 'absolute',
+    top: -10,
+    right: -10,
+  },
+  topSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 14,
+    right: 14,
+    height: 1.5,
   },
   topRow: {
     flexDirection: 'row',
@@ -109,9 +170,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   iconWrapper: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderTopWidth: 1,
+    borderBottomWidth: 1.2,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 6,
@@ -128,11 +191,11 @@ const styles = StyleSheet.create({
   balanceWrapper: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    marginBottom: 6,
+    marginBottom: 7,
   },
   symbol: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.accentGold,
   },
   balance: {
@@ -147,11 +210,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   currPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 5,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
     borderWidth: 1,
-    backgroundColor: 'rgba(0,0,0,0.25)',
+    backgroundColor: 'rgba(0,0,0,0.35)',
   },
   currPillText: {
     fontSize: 9,
@@ -160,6 +223,6 @@ const styles = StyleSheet.create({
   tapHint: {
     fontSize: 9.5,
     color: Colors.textMuted,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

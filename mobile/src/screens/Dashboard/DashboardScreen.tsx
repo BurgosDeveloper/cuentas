@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../theme/colors';
+import { AmbientBackdrop } from '../../components/AmbientBackdrop';
 import { GlassCard } from '../../components/GlassCard';
 import { MoodBadge } from '../../components/MoodBadge';
 import { CuadreSummaryCard } from '../../components/CuadreSummaryCard';
@@ -19,7 +20,12 @@ import {
   PortfolioDistributionChart,
   CashflowAnatomyChart,
 } from '../../components/AnalyticsCharts';
-import { FadeInSlide, PulseIndicator, ScalePressable } from '../../components/AnimatedWidgets';
+import {
+  MotionView,
+  PulseIndicator,
+  ScalePressable,
+  ClayButton,
+} from '../../components/AnimatedWidgets';
 import { TransactionItem } from '../../components/TransactionItem';
 import { NewTransactionModal } from '../Cuadre/NewTransactionModal';
 import { TransferModal } from '../Accounts/TransferModal';
@@ -53,8 +59,10 @@ export const DashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) =
 
   return (
     <View style={styles.container}>
+      <AmbientBackdrop variant="dashboard" />
+
       <ScrollView
-        style={styles.container}
+        style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -66,14 +74,16 @@ export const DashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) =
         }
       >
         {/* Top Header */}
-        <FadeInSlide delay={0} distance={12}>
+        <MotionView staggerIndex={0} from={{ opacity: 0, translateY: -12 }}>
           <View style={styles.topHeader}>
             <View style={styles.brandRow}>
-              <Image
-                source={require('../../../assets/logos/logix_diminuto_logo.png')}
-                style={styles.brandLogo}
-                resizeMode="contain"
-              />
+              <View style={styles.logoMedallion}>
+                <Image
+                  source={require('../../../assets/logos/logix_diminuto_logo.png')}
+                  style={styles.brandLogo}
+                  resizeMode="contain"
+                />
+              </View>
               <View>
                 <Text style={styles.brandTitle}>CUENTAS</Text>
                 <View style={styles.statusRow}>
@@ -89,23 +99,24 @@ export const DashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) =
             </View>
 
             <View style={styles.headerActions}>
-              <TouchableOpacity
+              <ScalePressable
                 style={styles.iconBtn}
                 onPress={() => setAuditVisible(true)}
-                activeOpacity={0.7}
+                scaleTo={0.9}
+                haptic
               >
                 <Ionicons name="shield-checkmark-outline" size={20} color={Colors.accentGold} />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconBtn} onPress={lock} activeOpacity={0.7}>
+              </ScalePressable>
+              <ScalePressable style={styles.iconBtn} onPress={lock} scaleTo={0.9} haptic>
                 <Ionicons name="lock-closed-outline" size={20} color={Colors.accentGold} />
-              </TouchableOpacity>
+              </ScalePressable>
             </View>
           </View>
-        </FadeInSlide>
+        </MotionView>
 
         {/* Estado de Ánimo Financiero */}
         {stats?.mood && (
-          <FadeInSlide delay={50} distance={14}>
+          <MotionView staggerIndex={1}>
             <MoodBadge
               status={stats.mood.status}
               emoji={stats.mood.emoji}
@@ -114,55 +125,57 @@ export const DashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) =
               label={stats.mood.label}
               message={stats.mood.message}
             />
-          </FadeInSlide>
+          </MotionView>
         )}
 
         {/* Resumen del Cuadre */}
-        <FadeInSlide delay={100} distance={16}>
+        <MotionView staggerIndex={2}>
           <CuadreSummaryCard
             pendingIncomes={stats?.cuadre?.pendingIncomes || 0}
             pendingExpenses={stats?.cuadre?.pendingExpenses || 0}
             cuadreNet={stats?.cuadre?.cuadreNet || 0}
             pendingCount={stats?.cuadre?.pendingCount || 0}
           />
-        </FadeInSlide>
+        </MotionView>
 
-        {/* Barra de Acciones Rápidas */}
-        <FadeInSlide delay={140} distance={16}>
+        {/* Barra de Acciones Rápidas Claymorphic 3D */}
+        <MotionView staggerIndex={3}>
           <View style={styles.quickActionsRow}>
-            <ScalePressable
-              style={styles.quickActionPrimary}
+            <ClayButton
+              title="Nuevo"
+              icon="add-circle"
+              variant="gold"
+              shimmer
+              compact
               onPress={() => {
                 setEditingTx(null);
                 setNewTxVisible(true);
               }}
-            >
-              <Ionicons name="add-circle" size={18} color={Colors.bgDark} />
-              <Text style={styles.quickActionPrimaryText}>Nuevo Movimiento</Text>
-            </ScalePressable>
-
-            <ScalePressable
-              style={styles.quickActionSecondary}
+              style={{ flex: 1.2 }}
+            />
+            <ClayButton
+              title="Traspasar"
+              icon="swap-horizontal"
+              variant="navy"
+              compact
               onPress={() => setTransferVisible(true)}
-            >
-              <Ionicons name="swap-horizontal" size={17} color={Colors.accentGold} />
-              <Text style={styles.quickActionSecondaryText}>Traspasar</Text>
-            </ScalePressable>
-
-            <ScalePressable
-              style={styles.quickActionSecondary}
+              style={{ flex: 1 }}
+            />
+            <ClayButton
+              title="Auditoría"
+              icon="shield-checkmark"
+              variant="glass"
+              compact
               onPress={() => setAuditVisible(true)}
-            >
-              <Ionicons name="shield-checkmark" size={16} color={Colors.accentGold} />
-              <Text style={styles.quickActionSecondaryText}>Auditoría</Text>
-            </ScalePressable>
+              style={{ flex: 1 }}
+            />
           </View>
-        </FadeInSlide>
+        </MotionView>
 
         {/* Billeteras y Cuentas Principales */}
-        <FadeInSlide delay={180} distance={18}>
+        <MotionView staggerIndex={4}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Billeteras & Cuentas (Toca para Ajustar)</Text>
+            <Text style={styles.sectionTitle}>Billeteras & Cuentas</Text>
             <TouchableOpacity onPress={() => navigation.navigate('Cuentas')}>
               <Text style={styles.seeAllText}>Ver todas</Text>
             </TouchableOpacity>
@@ -182,10 +195,10 @@ export const DashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) =
               />
             ))}
           </View>
-        </FadeInSlide>
+        </MotionView>
 
         {/* Gráfica de Productividad Financiera 3-en-1 */}
-        <FadeInSlide delay={230} distance={20}>
+        <MotionView staggerIndex={5}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
               <Ionicons name="bar-chart" size={16} color={Colors.accentGold} />
@@ -193,7 +206,7 @@ export const DashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) =
             </View>
             <Text style={styles.sectionBadge}>Interactivo</Text>
           </View>
-          <GlassCard>
+          <GlassCard useBlur>
             <FinancialChart
               data={stats?.chartDaily || []}
               transactions={transactions}
@@ -201,10 +214,10 @@ export const DashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) =
               settledStats={stats?.settled}
             />
           </GlassCard>
-        </FadeInSlide>
+        </MotionView>
 
-        {/* Nuevas Gráficas Analíticas: Distribución Patrimonial & Anatomía */}
-        <FadeInSlide delay={280} distance={20}>
+        {/* Gráficas Analíticas: Distribución Patrimonial & Anatomía */}
+        <MotionView staggerIndex={6}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
               <Ionicons name="pie-chart" size={16} color={Colors.accentGold} />
@@ -217,10 +230,10 @@ export const DashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) =
           <GlassCard>
             <CashflowAnatomyChart transactions={transactions} />
           </GlassCard>
-        </FadeInSlide>
+        </MotionView>
 
         {/* Movimientos Recientes */}
-        <FadeInSlide delay={330} distance={20}>
+        <MotionView staggerIndex={7}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Últimos Movimientos</Text>
             <TouchableOpacity onPress={() => navigation.navigate('Cuadre')}>
@@ -230,7 +243,7 @@ export const DashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) =
 
           {recentTransactions.length === 0 ? (
             <GlassCard>
-              <Text style={styles.emptyText}>No hay movimientos registrados.</Text>
+              <Text style={styles.emptyText}>No hay movimientos registrados aún.</Text>
             </GlassCard>
           ) : (
             recentTransactions.map((tx) => (
@@ -243,7 +256,7 @@ export const DashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) =
               />
             ))
           )}
-        </FadeInSlide>
+        </MotionView>
       </ScrollView>
 
       <NewTransactionModal
@@ -296,31 +309,46 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.bgDark,
   },
+  scroll: {
+    flex: 1,
+  },
   content: {
     paddingHorizontal: 16,
-    paddingTop: 50,
-    paddingBottom: 40,
+    paddingTop: 48,
+    paddingBottom: 110,
   },
   topHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
+  logoMedallion: {
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+    backgroundColor: 'rgba(27, 61, 129, 0.32)',
+    borderTopWidth: 1.2,
+    borderTopColor: Colors.clayGoldTop,
+    borderBottomWidth: 1.4,
+    borderBottomColor: Colors.clayBottomShadow,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   brandLogo: {
-    width: 38,
-    height: 38,
+    width: 30,
+    height: 30,
   },
   brandTitle: {
     fontSize: 20,
     fontWeight: '900',
     color: Colors.accentGold,
-    letterSpacing: 2,
+    letterSpacing: 2.2,
   },
   statusRow: {
     flexDirection: 'row',
@@ -338,12 +366,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(27, 61, 129, 0.25)',
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: 'rgba(27, 61, 129, 0.34)',
+    borderTopWidth: 1.2,
+    borderTopColor: Colors.clayTopLight,
+    borderBottomWidth: 1.4,
+    borderBottomColor: Colors.clayBottomShadow,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -351,40 +381,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginTop: 6,
+    marginTop: 8,
     marginBottom: 4,
-  },
-  quickActionPrimary: {
-    flex: 1.35,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: Colors.accentGold,
-    paddingVertical: 11,
-    borderRadius: 13,
-  },
-  quickActionPrimaryText: {
-    color: Colors.bgDark,
-    fontSize: 12.5,
-    fontWeight: '900',
-  },
-  quickActionSecondary: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(27, 61, 129, 0.22)',
-    paddingVertical: 11,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: Colors.borderGold,
-  },
-  quickActionSecondaryText: {
-    color: Colors.accentGold,
-    fontSize: 11.5,
-    fontWeight: '800',
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -407,12 +405,12 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     color: Colors.accentGold,
-    backgroundColor: 'rgba(255, 215, 0, 0.12)',
-    paddingHorizontal: 8,
+    backgroundColor: 'rgba(255, 215, 0, 0.14)',
+    paddingHorizontal: 9,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.25)',
+    borderColor: 'rgba(255, 215, 0, 0.3)',
   },
   seeAllText: {
     fontSize: 12,

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../theme/colors';
-import { AnimatedProgressBar } from './AnimatedWidgets';
+import { AnimatedProgressBar, CountUpNumber } from './AnimatedWidgets';
 
 interface PortfolioDistributionProps {
   accounts: any[];
@@ -61,13 +61,25 @@ export const PortfolioDistributionChart: React.FC<PortfolioDistributionProps> = 
           <Ionicons name="pie-chart-outline" size={17} color={Colors.accentGold} />
           <Text style={styles.title}>Distribución Patrimonial (Equiv. USD)</Text>
         </View>
-        <Text style={styles.totalBadge}>≈ ${breakdown.totalUSD.toLocaleString('es-ES', { minimumFractionDigits: 2 })} USD</Text>
+        <CountUpNumber
+          value={breakdown.totalUSD}
+          prefix="≈ $"
+          suffix=" USD"
+          decimals={2}
+          locale
+          style={styles.totalBadge}
+        />
       </View>
 
-      {/* Barra Segmentada Multicolor */}
+      {/* Barra Segmentada Claymorphic Multicolor */}
       <View style={styles.stackedBar}>
         {breakdown.totalUSD <= 0 ? (
-          <View style={[styles.stackedSegment, { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)' }]} />
+          <View
+            style={[
+              styles.stackedSegment,
+              { flex: 1, backgroundColor: 'rgba(255,255,255,0.08)' },
+            ]}
+          />
         ) : (
           breakdown.items.map((item) =>
             item.usdEq > 0 ? (
@@ -80,13 +92,14 @@ export const PortfolioDistributionChart: React.FC<PortfolioDistributionProps> = 
                     backgroundColor: item.color,
                   },
                 ]}
-              />
+              >
+                <View style={styles.segmentSpecular} />
+              </View>
             ) : null
           )
         )}
       </View>
 
-      {/* Lista de Participación por Cuenta */}
       <View style={styles.itemsList}>
         {breakdown.items.map((item) => (
           <View key={item.id} style={styles.itemRow}>
@@ -99,7 +112,15 @@ export const PortfolioDistributionChart: React.FC<PortfolioDistributionProps> = 
             </View>
             <View style={styles.itemRight}>
               <Text style={styles.itemUsd}>≈ ${item.usdEq.toFixed(2)}</Text>
-              <View style={[styles.pctPill, { borderColor: `${item.color}66` }]}>
+              <View
+                style={[
+                  styles.pctPill,
+                  {
+                    borderTopColor: `${item.color}99`,
+                    borderBottomColor: 'rgba(0,0,0,0.5)',
+                  },
+                ]}
+              >
                 <Text style={[styles.pctText, { color: item.color }]}>{item.pct}%</Text>
               </View>
             </View>
@@ -172,7 +193,6 @@ export const CashflowAnatomyChart: React.FC<CashflowAnatomyProps> = ({
         <Text style={styles.subBadge}>{transactions.length} movs</Text>
       </View>
 
-      {/* Desglose por Destino Operativo */}
       <View style={styles.barsSection}>
         <View style={styles.barRow}>
           <View style={styles.barHeader}>
@@ -214,7 +234,6 @@ export const CashflowAnatomyChart: React.FC<CashflowAnatomyProps> = ({
         </View>
       </View>
 
-      {/* Píldoras de Volumen por Divisa Operada */}
       <View style={styles.currencyPillsRow}>
         <View style={styles.currPill}>
           <View style={[styles.colorDot, { backgroundColor: Colors.usd }]} />
@@ -264,47 +283,62 @@ export const ThirdsBalanceChart: React.FC<ThirdsBalanceChartProps> = ({ thirds =
           <Ionicons name="stats-chart-outline" size={16} color={Colors.accentGold} />
           <Text style={styles.title}>Balance Global de Cartera (Terceros)</Text>
         </View>
-        <Text
+        <CountUpNumber
+          value={Math.abs(summary.net)}
+          prefix={summary.net >= 0 ? 'Neto: +$' : 'Neto: -$'}
+          decimals={2}
+          locale={false}
           style={[
             styles.totalBadge,
             { color: summary.net >= 0 ? Colors.success : Colors.danger },
           ]}
-        >
-          Neto: {summary.net >= 0 ? `+$${summary.net.toFixed(2)}` : `-$${Math.abs(summary.net).toFixed(2)}`}
-        </Text>
+        />
       </View>
 
       <View style={styles.thirdsMetricsRow}>
-        <View style={styles.thirdsMetricCol}>
+        <View style={styles.thirdsMetricWell}>
           <Text style={styles.thirdsMetricLabel}>Total por Cobrar</Text>
-          <Text style={[styles.thirdsMetricVal, { color: Colors.success }]}>
-            +${summary.receivable.toFixed(2)}
-          </Text>
+          <CountUpNumber
+            value={summary.receivable}
+            prefix="+$"
+            decimals={2}
+            locale={false}
+            style={[styles.thirdsMetricVal, { color: Colors.success }]}
+          />
         </View>
-        <View style={styles.thirdsMetricColRight}>
+        <View style={styles.thirdsMetricWell}>
           <Text style={styles.thirdsMetricLabel}>Total por Pagar</Text>
-          <Text style={[styles.thirdsMetricVal, { color: Colors.danger }]}>
-            -${summary.payable.toFixed(2)}
-          </Text>
+          <CountUpNumber
+            value={summary.payable}
+            prefix="-$"
+            decimals={2}
+            locale={false}
+            style={[styles.thirdsMetricVal, { color: Colors.danger }]}
+          />
         </View>
       </View>
 
-      {/* Barra Tug-of-War Cobrar vs Pagar */}
       <View style={styles.tugBar}>
         <View
           style={{
             flex: Math.max(summary.recPct, 5),
             backgroundColor: Colors.success,
             height: '100%',
+            borderRadius: 4,
           }}
-        />
+        >
+          <View style={styles.segmentSpecular} />
+        </View>
         <View
           style={{
             flex: Math.max(summary.payPct, 5),
             backgroundColor: Colors.danger,
             height: '100%',
+            borderRadius: 4,
           }}
-        />
+        >
+          <View style={styles.segmentSpecular} />
+        </View>
       </View>
       <View style={styles.tugLegend}>
         <Text style={[styles.tugText, { color: Colors.success }]}>
@@ -352,15 +386,22 @@ export const ProjectsOverviewChart: React.FC<ProjectsOverviewChartProps> = ({
     };
   }, [projects]);
 
-  const size = 68;
-  const r = 27;
+  const size = 72;
+  const r = 28;
   const c = 2 * Math.PI * r;
   const offset = c - (c * Math.max(4, summary.completionPct)) / 100;
 
   return (
     <View style={styles.cardContent}>
       <View style={styles.projSummaryRow}>
-        <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+        <View
+          style={{
+            width: size,
+            height: size,
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
           <Svg width={size} height={size}>
             <G rotation="-90" origin={`${size / 2}, ${size / 2}`}>
               <Circle
@@ -369,6 +410,19 @@ export const ProjectsOverviewChart: React.FC<ProjectsOverviewChartProps> = ({
                 r={r}
                 stroke="rgba(255,255,255,0.1)"
                 strokeWidth={7}
+                fill="transparent"
+              />
+              {/* Halo luminoso SVG */}
+              <Circle
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                stroke={Colors.accentGold}
+                strokeOpacity={0.25}
+                strokeWidth={12}
+                strokeDasharray={`${c} ${c}`}
+                strokeDashoffset={offset}
+                strokeLinecap="round"
                 fill="transparent"
               />
               <Circle
@@ -392,15 +446,23 @@ export const ProjectsOverviewChart: React.FC<ProjectsOverviewChartProps> = ({
           <View style={styles.projStatsMiniRow}>
             <View>
               <Text style={styles.thirdsMetricLabel}>Invertido Activo</Text>
-              <Text style={[styles.thirdsMetricVal, { color: Colors.danger, fontSize: 15 }]}>
-                ${summary.activeSpent.toFixed(2)}
-              </Text>
+              <CountUpNumber
+                value={summary.activeSpent}
+                prefix="$"
+                decimals={2}
+                locale={false}
+                style={[styles.thirdsMetricVal, { color: Colors.danger, fontSize: 15 }]}
+              />
             </View>
             <View>
               <Text style={styles.thirdsMetricLabel}>Por Ejecutar</Text>
-              <Text style={[styles.thirdsMetricVal, { color: Colors.accentGold, fontSize: 15 }]}>
-                ${summary.pendingBudget.toFixed(2)}
-              </Text>
+              <CountUpNumber
+                value={summary.pendingBudget}
+                prefix="$"
+                decimals={2}
+                locale={false}
+                style={[styles.thirdsMetricVal, { color: Colors.accentGold, fontSize: 15 }]}
+              />
             </View>
             <View>
               <Text style={styles.thirdsMetricLabel}>Metas</Text>
@@ -446,23 +508,38 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: Colors.textSecondary,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.borderGlass,
   },
   stackedBar: {
     flexDirection: 'row',
-    height: 10,
-    borderRadius: 5,
+    height: 12,
+    borderRadius: 6,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    gap: 2,
+    backgroundColor: 'rgba(4, 7, 15, 0.65)',
+    gap: 2.5,
+    padding: 1.5,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
   stackedSegment: {
     height: '100%',
-    borderRadius: 3,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  segmentSpecular: {
+    position: 'absolute',
+    top: 0.5,
+    left: 2,
+    right: 2,
+    height: 1.5,
+    borderRadius: 1,
+    backgroundColor: 'rgba(255,255,255,0.38)',
   },
   itemsList: {
     gap: 8,
@@ -505,11 +582,13 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   pctPill: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-    minWidth: 38,
+    borderRadius: 7,
+    backgroundColor: 'rgba(4, 7, 15, 0.6)',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    minWidth: 40,
     alignItems: 'center',
   },
   pctText: {
@@ -554,28 +633,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(7, 10, 18, 0.5)',
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(4, 7, 15, 0.65)',
+    paddingHorizontal: 11,
     paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    borderRadius: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.15)',
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0,0,0,0.55)',
   },
   currPillText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.textSecondary,
   },
   thirdsMetricsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
+    gap: 10,
+    marginBottom: 10,
   },
-  thirdsMetricCol: {
-    alignItems: 'flex-start',
-  },
-  thirdsMetricColRight: {
-    alignItems: 'flex-end',
+  thirdsMetricWell: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
+    borderRadius: 14,
+    paddingVertical: 9,
+    paddingHorizontal: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0, 0, 0, 0.55)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
   },
   thirdsMetricLabel: {
     fontSize: 10,
@@ -589,11 +676,15 @@ const styles = StyleSheet.create({
   },
   tugBar: {
     flexDirection: 'row',
-    height: 9,
-    borderRadius: 4.5,
+    height: 11,
+    borderRadius: 5.5,
     overflow: 'hidden',
-    gap: 2,
+    backgroundColor: 'rgba(4, 7, 15, 0.65)',
+    padding: 1.5,
+    gap: 2.5,
     marginBottom: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
   tugLegend: {
     flexDirection: 'row',
@@ -609,7 +700,7 @@ const styles = StyleSheet.create({
   },
   ringMiniPct: {
     position: 'absolute',
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '900',
     color: Colors.accentGold,
   },

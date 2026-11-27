@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GlassCard } from './GlassCard';
 import { Colors } from '../theme/colors';
-import { AnimatedProgressBar } from './AnimatedWidgets';
+import { AnimatedProgressBar, CountUpNumber } from './AnimatedWidgets';
 
 interface CuadreSummaryProps {
   pendingIncomes: number;
@@ -25,7 +25,7 @@ export const CuadreSummaryCard: React.FC<CuadreSummaryProps> = ({
   const incomeRatio = totalVolume > 0 ? Math.round((pendingIncomes / totalVolume) * 100) : 50;
 
   return (
-    <GlassCard isGoldHighlighted={isPositive && cuadreNet > 0}>
+    <GlassCard isGoldHighlighted={isPositive && cuadreNet > 0} shimmer useBlur>
       <View style={styles.topRow}>
         <View style={styles.titleWrapper}>
           <Ionicons name="calculator-outline" size={18} color={Colors.accentGold} />
@@ -39,21 +39,24 @@ export const CuadreSummaryCard: React.FC<CuadreSummaryProps> = ({
 
       <View style={styles.mainBalanceWrapper}>
         <Text style={styles.balanceLabel}>Cuadre Neto a Liquidar</Text>
-        <Text
+        <CountUpNumber
+          value={Math.abs(cuadreNet)}
+          prefix={isPositive ? '+$' : '-$'}
+          decimals={2}
+          locale={false}
           style={[
             styles.balanceAmount,
             { color: isPositive ? Colors.success : Colors.danger },
           ]}
-        >
-          {isPositive ? `+$${cuadreNet.toFixed(2)}` : `-$${Math.abs(cuadreNet).toFixed(2)}`}
-        </Text>
+        />
       </View>
 
-      {/* Barra Visual de Cobertura de Ingresos vs Egresos */}
-      <View style={styles.coverageWrapper}>
+      {/* Pozo Claymorphic de Cobertura de Liquidez */}
+      <View style={styles.coverageWell}>
         <View style={styles.coverageLabelsRow}>
           <Text style={styles.coverageLabel}>
-            Cobertura de Liquidez: <Text style={{ color: Colors.textPrimary, fontWeight: '800' }}>{incomeRatio}%</Text>
+            Cobertura de Liquidez:{' '}
+            <Text style={{ color: Colors.textPrimary, fontWeight: '900' }}>{incomeRatio}%</Text>
           </Text>
           <Text
             style={[
@@ -67,34 +70,38 @@ export const CuadreSummaryCard: React.FC<CuadreSummaryProps> = ({
         <AnimatedProgressBar
           progress={incomeRatio}
           color={isPositive ? Colors.success : Colors.danger}
-          height={6}
+          height={7}
           trackColor="rgba(255, 82, 82, 0.25)"
         />
       </View>
 
-      <View style={styles.divider} />
-
       <View style={styles.metricsRow}>
-        <View style={styles.metricItem}>
+        <View style={styles.metricWell}>
           <View style={styles.metricHeader}>
-            <Ionicons name="arrow-down-circle" size={16} color={Colors.success} />
+            <Ionicons name="arrow-down-circle" size={15} color={Colors.success} />
             <Text style={styles.metricLabel}>Ingresos Pendientes</Text>
           </View>
-          <Text style={[styles.metricValue, { color: Colors.success }]}>
-            +${pendingIncomes.toFixed(2)}
-          </Text>
+          <CountUpNumber
+            value={pendingIncomes}
+            prefix="+$"
+            decimals={2}
+            locale={false}
+            style={[styles.metricValue, { color: Colors.success }]}
+          />
         </View>
 
-        <View style={styles.metricSeparator} />
-
-        <View style={styles.metricItem}>
+        <View style={styles.metricWell}>
           <View style={styles.metricHeader}>
-            <Ionicons name="arrow-up-circle" size={16} color={Colors.danger} />
+            <Ionicons name="arrow-up-circle" size={15} color={Colors.danger} />
             <Text style={styles.metricLabel}>Egresos Pendientes</Text>
           </View>
-          <Text style={[styles.metricValue, { color: Colors.danger }]}>
-            -${pendingExpenses.toFixed(2)}
-          </Text>
+          <CountUpNumber
+            value={pendingExpenses}
+            prefix="-$"
+            decimals={2}
+            locale={false}
+            style={[styles.metricValue, { color: Colors.danger }]}
+          />
         </View>
       </View>
     </GlassCard>
@@ -124,16 +131,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255, 215, 0, 0.15)',
-    paddingHorizontal: 9,
+    backgroundColor: 'rgba(255, 215, 0, 0.16)',
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.3)',
+    borderRadius: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 236, 130, 0.45)',
+    borderBottomWidth: 1.2,
+    borderBottomColor: 'rgba(0, 0, 0, 0.45)',
   },
   badgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.accentGold,
   },
   mainBalanceWrapper: {
@@ -148,13 +157,21 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   balanceAmount: {
-    fontSize: 34,
+    fontSize: 35,
     fontWeight: '900',
     letterSpacing: 0.8,
   },
-  coverageWrapper: {
+  coverageWell: {
     marginTop: 10,
-    gap: 5,
+    marginBottom: 12,
+    gap: 6,
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
+    borderRadius: 14,
+    padding: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0, 0, 0, 0.5)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
   },
   coverageLabelsRow: {
     flexDirection: 'row',
@@ -169,19 +186,21 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '800',
   },
-  divider: {
-    height: 1,
-    backgroundColor: Colors.borderGlass,
-    marginVertical: 12,
-  },
   metricsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    gap: 10,
   },
-  metricItem: {
+  metricWell: {
     flex: 1,
     alignItems: 'center',
+    backgroundColor: 'rgba(4, 7, 15, 0.55)',
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0, 0, 0, 0.55)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
   },
   metricHeader: {
     flexDirection: 'row',
@@ -190,16 +209,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   metricLabel: {
-    fontSize: 11,
+    fontSize: 10.5,
     color: Colors.textSecondary,
+    fontWeight: '600',
   },
   metricValue: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  metricSeparator: {
-    width: 1,
-    height: 28,
-    backgroundColor: Colors.borderGlass,
+    fontSize: 16.5,
+    fontWeight: '900',
   },
 });

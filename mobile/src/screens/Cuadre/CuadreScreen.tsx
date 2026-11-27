@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -7,13 +7,17 @@ import {
   TouchableOpacity,
   RefreshControl,
   TextInput,
+  Animated,
+  Easing,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../../theme/colors';
+import { AmbientBackdrop } from '../../components/AmbientBackdrop';
 import { GlassCard } from '../../components/GlassCard';
 import { CuadreSummaryCard } from '../../components/CuadreSummaryCard';
 import { CashflowAnatomyChart } from '../../components/AnalyticsCharts';
-import { FadeInSlide, ScalePressable } from '../../components/AnimatedWidgets';
+import { MotionView, ScalePressable } from '../../components/AnimatedWidgets';
 import { TransactionItem } from '../../components/TransactionItem';
 import { NewTransactionModal } from './NewTransactionModal';
 import { CreatorCodeModal } from '../../components/CreatorCodeModal';
@@ -31,6 +35,28 @@ export const CuadreScreen: React.FC = () => {
   const [editingTx, setEditingTx] = useState<any | null>(null);
   const [deletingTx, setDeletingTx] = useState<any | null>(null);
   const [auditModalVisible, setAuditModalVisible] = useState(false);
+
+  const fabPulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(fabPulse, {
+          toValue: 1,
+          duration: 1600,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(fabPulse, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [fabPulse]);
 
   const filteredTransactions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -61,6 +87,8 @@ export const CuadreScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
+      <AmbientBackdrop variant="cuadre" />
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -73,57 +101,63 @@ export const CuadreScreen: React.FC = () => {
         }
       >
         {/* Cabecera del Cuadre */}
-        <FadeInSlide delay={0} distance={12}>
+        <MotionView staggerIndex={0} from={{ opacity: 0, translateY: -12 }}>
           <View style={styles.headerRow}>
             <View>
               <Text style={styles.headerTitle}>CUADRE DIARIO</Text>
               <Text style={styles.headerSubtitle}>Control de Flujo, Edición & Auditoría</Text>
             </View>
             <View style={styles.headerButtons}>
-              <TouchableOpacity
+              <ScalePressable
                 style={styles.analyticsToggleBtn}
                 onPress={() => setShowAnalytics((v) => !v)}
-                activeOpacity={0.8}
+                scaleTo={0.9}
+                haptic
               >
                 <Ionicons
                   name={showAnalytics ? 'pie-chart' : 'pie-chart-outline'}
-                  size={16}
+                  size={17}
                   color={Colors.accentGold}
                 />
-              </TouchableOpacity>
-              <TouchableOpacity
+              </ScalePressable>
+              <ScalePressable
                 style={styles.auditBtn}
                 onPress={() => setAuditModalVisible(true)}
-                activeOpacity={0.8}
+                scaleTo={0.92}
+                haptic
               >
                 <Ionicons name="shield-checkmark" size={16} color={Colors.accentGold} />
                 <Text style={styles.auditBtnText}>Bitácora</Text>
-              </TouchableOpacity>
+              </ScalePressable>
             </View>
           </View>
-        </FadeInSlide>
+        </MotionView>
 
         {/* Resumen Superior */}
-        <FadeInSlide delay={60} distance={14}>
+        <MotionView staggerIndex={1}>
           <CuadreSummaryCard
             pendingIncomes={stats?.cuadre?.pendingIncomes || 0}
             pendingExpenses={stats?.cuadre?.pendingExpenses || 0}
             cuadreNet={stats?.cuadre?.cuadreNet || 0}
             pendingCount={stats?.cuadre?.pendingCount || 0}
           />
-        </FadeInSlide>
+        </MotionView>
 
         {/* Gráfica de Anatomía de Movimientos */}
         {showAnalytics && transactions.length > 0 && (
-          <FadeInSlide delay={110} distance={16}>
-            <GlassCard>
-              <CashflowAnatomyChart transactions={filteredTransactions.length > 0 ? filteredTransactions : transactions} />
+          <MotionView staggerIndex={2}>
+            <GlassCard useBlur>
+              <CashflowAnatomyChart
+                transactions={
+                  filteredTransactions.length > 0 ? filteredTransactions : transactions
+                }
+              />
             </GlassCard>
-          </FadeInSlide>
+          </MotionView>
         )}
 
-        {/* Buscador Rápido y Filtro por Tipo */}
-        <FadeInSlide delay={150} distance={16}>
+        {/* Buscador Rápido y Filtros */}
+        <MotionView staggerIndex={3}>
           <View style={styles.searchBar}>
             <Ionicons name="search-outline" size={17} color={Colors.textMuted} />
             <TextInput
@@ -140,7 +174,6 @@ export const CuadreScreen: React.FC = () => {
             )}
           </View>
 
-          {/* Filtros Segmentados por Estado */}
           <View style={styles.segmentContainer}>
             <TouchableOpacity
               style={[styles.segmentBtn, filter === 'pending' && styles.segmentBtnActive]}
@@ -195,7 +228,6 @@ export const CuadreScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          {/* Píldoras de Filtro por Ingreso / Egreso */}
           <View style={styles.typeFilterRow}>
             {(['ALL', 'INCOME', 'EXPENSE'] as const).map((t) => {
               const active = typeFilter === t;
@@ -235,19 +267,21 @@ export const CuadreScreen: React.FC = () => {
               );
             })}
           </View>
-        </FadeInSlide>
+        </MotionView>
 
         {/* Listado de Transacciones */}
-        <FadeInSlide delay={200} distance={18}>
+        <MotionView staggerIndex={4}>
           <View style={styles.listContainer}>
             {filteredTransactions.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <Ionicons name="document-text-outline" size={36} color={Colors.textMuted} />
-                <Text style={styles.emptyTitle}>No hay movimientos en esta vista</Text>
-                <Text style={styles.emptySubtitle}>
-                  Presiona el botón dorado (+) para agregar ingresos o egresos al cuadre.
-                </Text>
-              </View>
+              <GlassCard>
+                <View style={styles.emptyContainer}>
+                  <Ionicons name="document-text-outline" size={38} color={Colors.textMuted} />
+                  <Text style={styles.emptyTitle}>No hay movimientos en esta vista</Text>
+                  <Text style={styles.emptySubtitle}>
+                    Presiona el botón dorado (+) para agregar ingresos o egresos al cuadre.
+                  </Text>
+                </View>
+              </GlassCard>
             ) : (
               filteredTransactions.map((tx) => (
                 <TransactionItem
@@ -260,15 +294,44 @@ export const CuadreScreen: React.FC = () => {
               ))
             )}
           </View>
-        </FadeInSlide>
+        </MotionView>
       </ScrollView>
 
-      {/* Botón Flotante Agregar Movimiento (FAB Animado) */}
-      <ScalePressable style={styles.fab} onPress={handleOpenNew} scaleTo={0.9}>
-        <Ionicons name="add" size={28} color={Colors.bgDark} />
-      </ScalePressable>
+      {/* Botón Flotante 3D Claymorphic Dorado con Halo Pulsante */}
+      <View style={styles.fabAnchor}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.fabHalo,
+            {
+              opacity: fabPulse.interpolate({
+                inputRange: [0, 0.7, 1],
+                outputRange: [0.55, 0.15, 0],
+              }),
+              transform: [
+                {
+                  scale: fabPulse.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [1, 1.48],
+                  }),
+                },
+              ],
+            },
+          ]}
+        />
+        <ScalePressable onPress={handleOpenNew} scaleTo={0.88} haptic style={styles.fabShadow}>
+          <LinearGradient
+            colors={['#FFEA85', '#FFD700', '#C9A200']}
+            start={{ x: 0.15, y: 0 }}
+            end={{ x: 0.85, y: 1 }}
+            style={styles.fabClay}
+          >
+            <View style={styles.fabSpecular} />
+            <Ionicons name="add" size={30} color={Colors.bgDark} />
+          </LinearGradient>
+        </ScalePressable>
+      </View>
 
-      {/* Modal Nuevo / Editar Movimiento */}
       <NewTransactionModal
         visible={modalVisible}
         editingTransaction={editingTx}
@@ -278,7 +341,6 @@ export const CuadreScreen: React.FC = () => {
         }}
       />
 
-      {/* Modal Eliminar con Código Único de Programador */}
       <CreatorCodeModal
         visible={!!deletingTx}
         title="Eliminar Movimiento"
@@ -299,7 +361,6 @@ export const CuadreScreen: React.FC = () => {
         }}
       />
 
-      {/* Modal Bitácora de Auditoría */}
       <AuditModal
         visible={auditModalVisible}
         onClose={() => setAuditModalVisible(false)}
@@ -315,14 +376,14 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 50,
-    paddingBottom: 90,
+    paddingTop: 48,
+    paddingBottom: 125,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   headerTitle: {
     fontSize: 22,
@@ -341,12 +402,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   analyticsToggleBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    backgroundColor: 'rgba(27, 61, 129, 0.25)',
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    backgroundColor: 'rgba(27, 61, 129, 0.34)',
+    borderTopWidth: 1.2,
+    borderTopColor: Colors.clayTopLight,
+    borderBottomWidth: 1.4,
+    borderBottomColor: Colors.clayBottomShadow,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -354,12 +417,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(255, 215, 0, 0.14)',
+    backgroundColor: 'rgba(255, 215, 0, 0.16)',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGold,
+    borderRadius: 13,
+    borderTopWidth: 1.2,
+    borderTopColor: Colors.clayGoldTop,
+    borderBottomWidth: 1.4,
+    borderBottomColor: 'rgba(0, 0, 0, 0.5)',
   },
   auditBtnText: {
     color: Colors.accentGold,
@@ -369,12 +434,14 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(13, 19, 34, 0.85)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    backgroundColor: 'rgba(4, 7, 15, 0.72)',
+    borderRadius: 14,
+    borderTopWidth: 1.2,
+    borderTopColor: 'rgba(0, 0, 0, 0.6)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.12)',
     paddingHorizontal: 12,
-    height: 42,
+    height: 44,
     marginTop: 8,
     gap: 8,
   },
@@ -385,13 +452,15 @@ const styles = StyleSheet.create({
   },
   segmentContainer: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(27, 61, 129, 0.15)',
-    borderRadius: 12,
+    backgroundColor: 'rgba(4, 7, 15, 0.68)',
+    borderRadius: 14,
     padding: 4,
     marginTop: 10,
     marginBottom: 8,
-    borderWidth: 1,
-    borderColor: Colors.borderGlass,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.55)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   segmentBtn: {
     flex: 1,
@@ -399,8 +468,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingVertical: 9,
+    borderRadius: 10,
   },
   segmentBtnActive: {
     backgroundColor: Colors.accentGold,
@@ -412,6 +481,7 @@ const styles = StyleSheet.create({
   },
   segmentTextActive: {
     color: Colors.bgDark,
+    fontWeight: '900',
   },
   typeFilterRow: {
     flexDirection: 'row',
@@ -420,23 +490,23 @@ const styles = StyleSheet.create({
   },
   typeChip: {
     flex: 1,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingVertical: 7,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: Colors.borderGlass,
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: 'rgba(4, 7, 15, 0.56)',
     alignItems: 'center',
   },
   typeChipText: {
     fontSize: 10.5,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Colors.textSecondary,
   },
   listContainer: {
     marginTop: 2,
   },
   emptyContainer: {
-    padding: 30,
+    padding: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -452,20 +522,52 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 4,
   },
-  fab: {
+  fabAnchor: {
     position: 'absolute',
-    bottom: 24,
+    bottom: 94,
     right: 20,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: Colors.accentGold,
+    width: 62,
+    height: 62,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  fabHalo: {
+    position: 'absolute',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: Colors.accentGold,
+  },
+  fabShadow: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     shadowColor: Colors.accentGold,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 10,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.55,
+    shadowRadius: 12,
+    elevation: 12,
+  },
+  fabClay: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderTopWidth: 1.8,
+    borderTopColor: 'rgba(255, 255, 255, 0.78)',
+    borderLeftWidth: 1.2,
+    borderLeftColor: 'rgba(255, 255, 255, 0.5)',
+    borderBottomWidth: 2.2,
+    borderBottomColor: 'rgba(110, 84, 0, 0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  fabSpecular: {
+    position: 'absolute',
+    top: 2,
+    width: 28,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
   },
 });
